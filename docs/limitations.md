@@ -89,6 +89,13 @@ Please report results on other devices in the
   Exception: `{ENTER}` followed by text in a multi-line field is typed as a line break, so
   snippets with several lines work.
 
+## Number fields
+
+- In decimal fields that refuse the comma, the `,` key types `.` instead. The keyboard finds out by
+  comparing the text before the cursor before and after the comma. Checked with Android's own text
+  field in automated tests, not with number fields in browsers.
+- Scanned, dictated or pasted text with a comma (`1,5`) goes into the field as it is; for scans use a [replace rule](configuration.md#scannerdata--scan-data-formatting).
+
 ## App profiles
 
 - Browsers and WebView apps report the browser's package name for every page, so one profile

@@ -89,6 +89,17 @@ object FieldPolicy {
             (inputType and InputType.TYPE_MASK_VARIATION) != InputType.TYPE_TEXT_VARIATION_FILTER &&
             (imeOptions and EditorInfo.IME_MASK_ACTION) != EditorInfo.IME_ACTION_SEARCH
 
+    /**
+     * Two spaces become ". " only where sentences are written: where suggestions are shown, except in
+     * filters. Passwords, codes and article numbers must stay as typed.
+     */
+    fun doubleSpacePeriodAllowed(inputType: Int): Boolean =
+        suggestionsAllowed(inputType) && (inputType and InputType.TYPE_MASK_VARIATION) != InputType.TYPE_TEXT_VARIATION_FILTER
+
+    /** Number fields with decimals (`numberDecimal`). */
+    fun decimal(inputType: Int): Boolean =
+        inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_NUMBER && inputType and InputType.TYPE_NUMBER_FLAG_DECIMAL != 0
+
     /** Emoji only make sense in normal text: not in passwords, e-mail, web addresses, numbers or dates. */
     fun emojiAllowed(inputType: Int): Boolean {
         if (inputType and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false

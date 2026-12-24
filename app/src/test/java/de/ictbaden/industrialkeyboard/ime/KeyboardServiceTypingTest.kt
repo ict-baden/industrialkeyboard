@@ -59,4 +59,74 @@ class KeyboardServiceTypingTest {
     }
 
     // endregion
+
+    // region double space
+
+    @Test
+    fun `two spaces make a full stop in normal text only`() {
+        keyboard.start(text)
+        keyboard.type("ab  cd", gapMs = 0)
+        assertEquals("ab. cd", keyboard.text)
+        val verbatim = listOf(
+            text or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            text or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            text or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+            text or InputType.TYPE_TEXT_VARIATION_FILTER,
+        )
+        for (type in verbatim) {
+            keyboard.focus(type)
+            keyboard.type("A1  B", gapMs = 0)
+            assertEquals("input type $type", "A1  B", keyboard.text)
+        }
+    }
+
+    // endregion
+
+    // region decimal comma
+
+    /** A real number field; [EditText.getText] is what it accepted. */
+    private fun numberField(config: String? = null): EditText {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val field = EditText(activity).apply { inputType = decimal }
+        keyboard.start(decimal, config, connection = { field.onCreateInputConnection(it)!! })
+        return field
+    }
+
+    @Test
+    fun `comma becomes a point where the number field takes no comma`() {
+        val field = numberField()
+        keyboard.type("1,5")
+        assertEquals("1.5", field.text.toString())
+        // There is a decimal point already: the field refuses both.
+        keyboard.type(",")
+        assertEquals("1.5", field.text.toString())
+    }
+
+    @Test
+    fun `comma on a programmable key works the same`() {
+        val field = numberField()
+        keyboard.type("1")
+        keyboard.press(Key(label = ",", output = KeyOutput.Macro(Macro.parse(","))))
+        keyboard.type("5")
+        assertEquals("1.5", field.text.toString())
+    }
+
+    @Test
+    fun `comma stays where the field takes it`() {
+        // Like a web page or a field with the digits of the language: any text is accepted.
+        keyboard.start(decimal)
+        keyboard.type("1,5")
+        assertEquals("1,5", keyboard.text)
+    }
+
+    @Test
+    fun `comma is not replaced in fields for whole numbers`() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val field = EditText(activity).apply { inputType = InputType.TYPE_CLASS_NUMBER }
+        keyboard.start(field.inputType, connection = { info: EditorInfo -> field.onCreateInputConnection(info)!! })
+        keyboard.type("1,5")
+        assertEquals("15", field.text.toString())
+    }
+
+    // endregion
 }

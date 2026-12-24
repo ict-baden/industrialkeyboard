@@ -107,6 +107,37 @@ class FieldPolicyTest {
     }
 
     @Test
+    fun `two spaces make a full stop only in normal text`() {
+        assertEquals(true, FieldPolicy.doubleSpacePeriodAllowed(text))
+        assertEquals(true, FieldPolicy.doubleSpacePeriodAllowed(text or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES))
+        assertEquals(true, FieldPolicy.doubleSpacePeriodAllowed(text or InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT))
+        val no = listOf(
+            text or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+            text or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            text or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+            text or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            text or InputType.TYPE_TEXT_VARIATION_URI,
+            text or InputType.TYPE_TEXT_VARIATION_FILTER,
+            InputType.TYPE_CLASS_NUMBER,
+            InputType.TYPE_CLASS_PHONE,
+            InputType.TYPE_NULL,
+        )
+        no.forEach { assertEquals("full stop for $it", false, FieldPolicy.doubleSpacePeriodAllowed(it)) }
+    }
+
+    @Test
+    fun `decimal fields are the number fields with the decimal flag`() {
+        val number = InputType.TYPE_CLASS_NUMBER
+        assertEquals(true, FieldPolicy.decimal(number or InputType.TYPE_NUMBER_FLAG_DECIMAL))
+        assertEquals(true, FieldPolicy.decimal(number or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED))
+        assertEquals(false, FieldPolicy.decimal(number))
+        assertEquals(false, FieldPolicy.decimal(number or InputType.TYPE_NUMBER_VARIATION_PASSWORD))
+        // The same bit means something else in other classes (here: capital words).
+        assertEquals(false, FieldPolicy.decimal(text or InputType.TYPE_NUMBER_FLAG_DECIMAL))
+    }
+
+    @Test
     fun `snippet shortcuts in text fields, also without suggestions, never in passwords`() {
         assertEquals(true, FieldPolicy.snippetShortcutsAllowed(text))
         assertEquals(true, FieldPolicy.snippetShortcutsAllowed(text or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS))

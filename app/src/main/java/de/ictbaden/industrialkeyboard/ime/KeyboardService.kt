@@ -938,8 +938,22 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(code) }
     }
 
+    /**
+     * Types [text] of a key. A comma that a decimal field refuses becomes a point: Android's number
+     * fields take only that one, and "1,5" must not end up as "15". Asked only for the comma there.
+     */
+    private fun typeText(ic: InputConnection, text: String) {
+        val before = if (text == "," && FieldPolicy.decimal(currentInputEditorInfo?.inputType ?: InputType.TYPE_NULL)) {
+            ic.getTextBeforeCursor(BEFORE_CHARS, 0)?.toString()
+        } else {
+            null
+        }
+        ic.commitText(text, 1)
+        if (before != null && ic.getTextBeforeCursor(BEFORE_CHARS, 0)?.toString() == before) ic.commitText(".", 1)
+    }
+
     private fun commit(text: String) {
-        currentInputConnection?.commitText(text, 1) ?: return
+        typeText(currentInputConnection ?: return, text)
         ownEdits++
         trackWord(text)
         if (shift == ShiftState.ONCE) {
@@ -952,7 +966,9 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     private fun space() {
         val ic = currentInputConnection ?: return
         val now = SystemClock.uptimeMillis()
-        if (config.typing.doubleSpacePeriod && now - lastSpace < DOUBLE_SPACE_MS) {
+        if (config.typing.doubleSpacePeriod && now - lastSpace < DOUBLE_SPACE_MS &&
+            FieldPolicy.doubleSpacePeriodAllowed(currentInputEditorInfo?.inputType ?: InputType.TYPE_NULL)
+        ) {
             val before = ic.getTextBeforeCursor(2, 0)
             if (before != null && before.length == 2 && before[1] == ' ' && before[0].isLetterOrDigit()) {
                 ic.deleteSurroundingText(1, 0)
@@ -1246,7 +1262,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         val newlineAsText = info != null && FieldPolicy.newlineAsText(info.inputType, info.imeOptions)
         for ((index, step) in steps.withIndex()) {
             when (step) {
-                is MacroStep.Text -> currentInputConnection?.commitText(step.text, 1)
+                is MacroStep.Text -> currentInputConnection?.let { typeText(it, step.text) }
                 is MacroStep.Key -> when {
                     // "Line 1{ENTER}Line 2" in a multi-line field: the Enter key would arrive after "Line 2".
                     step.keyCode == KeyEvent.KEYCODE_ENTER && step.meta == 0 && held == 0 && newlineAsText && Macro.textFollows(steps, index) ->

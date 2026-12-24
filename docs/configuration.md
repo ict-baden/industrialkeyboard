@@ -329,12 +329,17 @@ The value is a [macro](#macros): text (`-`), keys (`{TAB}`), both (`OK{ENTER}`) 
 (`{SCAN}`). The key shows the text, the key name (`F13`) or an icon (Tab, Scan, Enter …).
 Phone, date and time fields show fixed keys instead of the numeric ones.
 
+The `,` of the numeric pad follows the field: where a decimal field refuses the comma (Android's own
+number fields usually take only the point), `.` is typed instead, so `1,5` arrives as `1.5` and not
+as `15`. Fields that take the comma get the comma. The same goes for a programmable key with `,`; not
+for scanned, dictated or pasted text ([Limitations](limitations.md#number-fields)).
+
 ## `typing`
 
 | Option | Values | Default | Effect |
 |---|---|---|---|
 | `autoCapitalize` | `true` / `false` | `true` | Capital letters where the field asks for them: sentence start, every word, or all capitals (item numbers) |
-| `doubleSpacePeriod` | `true` / `false` | `true` | Two spaces after a word type `. ` |
+| `doubleSpacePeriod` | `true` / `false` | `true` | Two spaces after a word type `. `. Only in normal text fields: never in passwords, e-mail and web addresses, filters, or fields that set `textNoSuggestions` (barcode and article number fields usually do) – there two spaces stay two spaces |
 | `longPressDelay` | 200–1500 (ms) | `300` (like Gboard; `400` up to 2.1) | Time until a long press shows the alternatives; 500–700 avoids accidental accents with gloves |
 | `suggestions` | `true` / `false` | `true` | Three word suggestions above the keys while a word is typed, like Gboard: from a built-in dictionary of the keyboard language, best one in the middle; tap one to replace the word and add a space. In normal text fields and search fields (there without autocorrect) – never in passwords, e-mail and web addresses, numbers, dates or fields that set `textNoSuggestions` (barcode fields usually do). Nothing is learnt or stored |
 | `autocorrect` | `true` / `false` | `true` (like Gboard) | Space replaces an obvious typo (one wrong, missing, extra or swapped letter) by the best suggestion; Backspace right after it brings the typed word back. Never changed: words typed in capitals only (`EUR`, `EAN`, `KST`) and letters that belong to a code (`4711udn`, `A1/B.udn`). Only in normal text fields with suggestions – never in fields that switch suggestions off (barcode and article number fields usually do); for pure data entry switch it off |

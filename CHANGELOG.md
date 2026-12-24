@@ -7,6 +7,8 @@ Alle wichtigen Änderungen an Industrial Keyboard. Format nach [Keep a Changelog
 ### Behoben
 - **Autokorrektur lässt Abkürzungen und Codes in Ruhe:** Die Leertaste machte aus `EUR` „ER“, aus `EAN` „AN“ und aus `4711udn` „4711und“. Wörter in Großbuchstaben und Buchstaben, die an einem Code hängen (`4711udn`, `A1/B.udn`), bleiben jetzt stehen; Vorschläge gibt es dafür weiterhin. Klein geschriebene Abkürzungen (`ean`) kann sie nach wie vor korrigieren, siehe [Grenzen](docs/limitations.md).
 - **Autokorrektur ersetzt nur noch einen Tippfehler:** Drei Buchstaben wurden mit der Leertaste zu einem langen anderen Wort, zum Beispiel `fon` zu „Donnerstag“ und `fee` zu „Freitag“. Solche Wörter stehen nur noch als Vorschlag in der Leiste.
+- **Dezimalkomma ging lautlos verloren:** In Zahlenfeldern, die kein Komma annehmen (die üblichen von Android), wurde aus `1,5` ein `15`. Die Komma-Taste gibt dort jetzt einen Punkt ein; Felder, die das Komma annehmen, bekommen es unverändert. Gescannter oder diktierter Text wird nicht umgesetzt.
+- **Zwei Leerzeichen bleiben in Passwort- und Codefeldern zwei Leerzeichen.** Bisher wurde daraus auch in Passwörtern und in Feldern ohne Vorschläge ein Punkt mit Leerzeichen (`typing.doubleSpacePeriod`).
 
 ### Doku
 - Firmierung „ICT Baden“ bzw. „ICT Baden GmbH“ (`LICENSE`, README, Doku, Store-Texte, Info-Bereich der App); `SECURITY.md` nennt security@ict-baden.de und die Sicherheitsupdates für die vorherige Hauptversion, `SUPPORT.md` den Kontakt support@ict-baden.de; `CONTRIBUTING.md` nennt Google ML Kit als nicht quelloffene Ausnahme; Store-Texte: 33 statt 40 Tastatursprachen; englische Texte der App einheitlich britisch („colour“).
