@@ -805,6 +805,10 @@ A key is either a **string** – a [macro](#macros); the key shows its text, key
 | `width` | 0.5–10 | `1` | Width relative to the other keys; shorter rows are centered |
 | `style` | `normal`, `function`, `accent` | `normal` | Key color: normal, gray like Shift and Tab, or the accent color like Enter |
 
+Tabs that do not fit next to each other scroll sideways: drag the bar or tap ‹ › at its ends.
+Microphone and hide button stay in place, and the open page scrolls into view. Short labels keep more
+tabs in view; long ones get smaller and are cut off with … in the end.
+
 The rows share the height of the letter page, so a layout with three rows gets taller keys –
 ideal for a handful of big buttons.
 
