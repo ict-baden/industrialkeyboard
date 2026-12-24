@@ -1487,15 +1487,16 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     }
 
     /**
-     * The tiles of the ⊞ panel; scan only with a scanner. Fixed order: Fn, Scan, 123, Clipboard,
-     * Snippets, Text editing, One-handed, Languages, Settings, then the quick toggles
-     * ([FeaturesPanelView.Feature.checked]). The panel scrolls when they do not fit.
+     * The tiles of the ⊞ panel; scan only with a scanner. Fn and Scan follow `tabs.function` and
+     * `tabs.scan` like the bar; the number pad stays (`1234` on the symbols leads there anyway).
+     * Fixed order: Fn, Scan, 123, Clipboard, Snippets, Text editing, One-handed, Languages, Settings,
+     * then the quick toggles ([FeaturesPanelView.Feature.checked]). The panel scrolls when they do not fit.
      */
     private fun features(): List<FeaturesPanelView.Feature> = buildList {
         val overrides = toggles.overrides
         val allowed = storedConfig.quickToggles.allowed
-        add(FeaturesPanelView.Feature(FeaturesPanelView.FUNCTION_KEYS, null, R.string.feature_function, "Fn"))
-        if (scanner.available) add(FeaturesPanelView.Feature(FeaturesPanelView.SCAN, R.drawable.kb_scan, R.string.feature_scan))
+        if (config.tabs.function) add(FeaturesPanelView.Feature(FeaturesPanelView.FUNCTION_KEYS, null, R.string.feature_function, "Fn"))
+        if (config.tabs.scan && scanner.available) add(FeaturesPanelView.Feature(FeaturesPanelView.SCAN, R.drawable.kb_scan, R.string.feature_scan))
         add(FeaturesPanelView.Feature(FeaturesPanelView.NUMBER_PAD, R.drawable.kb_numpad, R.string.feature_numpad))
         add(FeaturesPanelView.Feature(FeaturesPanelView.CLIPBOARD, R.drawable.kb_clipboard, R.string.feature_clipboard))
         if (Snippets.reachable(config) && FieldPolicy.snippetsAllowed(currentInputEditorInfo?.inputType ?: InputType.TYPE_NULL)) {

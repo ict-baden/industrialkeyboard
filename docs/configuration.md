@@ -304,7 +304,7 @@ every language: [Error codes](error-codes.md).
 
 | Option | Values | Default | Effect |
 |---|---|---|---|
-| `alpha`, `numeric`, `symbols`, `function`, `scan` | `true` / `false` | `true` | Show the tab. The scan tab only appears when a scanner is available ([`scanner.trigger`](#scanner)). If every tab is off, ABC stays |
+| `alpha`, `numeric`, `symbols`, `function`, `scan` | `true` / `false` | `true` | Show the tab. `function` and `scan` also switch the button in the toolbar and the tile in ⊞. [`{SHOW:…}`](#macros) and `SHOW_TAB` open a page whose tab is off all the same. The scan tab only appears when a scanner is available ([`scanner.trigger`](#scanner)). If every tab is off, ABC stays |
 | `preferred` | `auto`, `alpha`, `numeric`, `symbols`, `function`, `scan` or the id of a [custom layout](#custom-layouts) | `auto` | Page that opens in text fields. `auto` = letters. Also per app: [app profiles](#appprofiles--app-profiles) |
 
 The page always follows the field first: number, phone, date and time fields open the

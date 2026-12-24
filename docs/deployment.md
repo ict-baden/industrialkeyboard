@@ -90,8 +90,8 @@ The app ships a schema that every EMM with Android Enterprise support shows:
 | `theme` | Choice | System, Light, Dark, High contrast |
 | `alphabet` | Choice | Automatic (system language), QWERTY, QWERTZ, AZERTY, Nordic, Spanish |
 | `numeric_order` | Choice | Phone (1-2-3 at the top) or Calculator (7-8-9 at the top) |
-| `scan_tab` | Bool | Show the scan tab (default on) |
-| `function_tab` | Bool | Show the function key tab (default on) |
+| `scan_tab` | Bool | Show the scan tab, and the tile *Scan* in ⊞ (default on) |
+| `function_tab` | Bool | Show the function key tab, and the tile *Function keys* in ⊞ (default on) |
 | `sound` | Bool | Click sound (default off) |
 | `vibrate` | Bool | Vibration (default on) |
 | `suggestions` | Bool | Word suggestions (default on) |
