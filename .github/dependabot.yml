@@ -1,13 +1,24 @@
 version: 2
+# Label „kein-release“: Ein gemergter Pull Request ginge sonst als neue Version an alle Geräte aus Google Play
+# (auto-release.yml). Updates sammeln sich auf main und kommen mit dem nächsten Release. Beide Labels müssen im Repo stehen.
+# Hebt ein Pull Request eine Bibliothek der App an, braucht er noch die Zeilen in THIRD-PARTY-NOTICES.txt (check-notices.sh).
 updates:
   - package-ecosystem: gradle
     directory: "/"
     schedule:
       interval: weekly
+    labels: [dependencies, kein-release]
+    # Eine Abhängigkeit kommt in die erste Gruppe, die passt
     groups:
-      gradle:
+      # Eigener Pull Request: neue Versionen erst nach einem Test mit echten Kameras (Zebra, Honeywell) übernehmen
+      camerax:
+        patterns: ["androidx.camera:*"]
+      build-tools:
+        patterns: ["com.android.*", "org.jetbrains.kotlin*", "gradle-wrapper"]
+      bibliotheken:
         patterns: ["*"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: monthly
+    labels: [dependencies, kein-release]

@@ -9,6 +9,7 @@ How Industrial Keyboard gets into Google Play, and what to answer in the Play Co
 - [App signing](#app-signing)
 - [Play Console answers](#play-console-answers)
 - [Publishing a version](#publishing-a-version)
+  - [Automatic release](#automatic-release)
   - [Automatic upload](#automatic-upload)
 
 ## What is in the repo
@@ -123,7 +124,7 @@ appears in the Play Console for the bundle.
 
 ## Store listing
 
-Published 2026-11-06 (first review pending): [https://play.google.com/store/apps/details?id=de.ictbaden.industrialkeyboard](https://play.google.com/store/apps/details?id=de.ictbaden.industrialkeyboard). Play and the MDM/GitHub APKs
+Published 2026-11-06: [https://play.google.com/store/apps/details?id=de.ictbaden.industrialkeyboard](https://play.google.com/store/apps/details?id=de.ictbaden.industrialkeyboard). Play and the MDM/GitHub APKs
 carry the same signature, so devices can switch between the sources.
 
 ## Publishing a version
@@ -131,20 +132,32 @@ carry the same signature, so devices can switch between the sources.
 The CI uploads to Google Play by itself once the secret `PLAY_SERVICE_ACCOUNT_JSON` exists
 (see [Automatic upload](#automatic-upload)):
 
-| Push | Google Play |
+| What happens | Google Play |
 |---|---|
-| to `main` | *Internal testing*, rolled out to the internal testers at once |
-| tag `vX.Y.Z` | *Production*, full rollout once Google has reviewed it (usually within days) |
-| tag with a hyphen (`vX.Y.Z-rc1`) | *Internal testing* |
+| **A pull request is merged into `main`** | ***Production*** – the merge sets the tag by itself, see [Automatic release](#automatic-release) |
+| Tag `vX.Y.Z` | *Production*, full rollout once Google has reviewed it (usually within days) |
+| Tag with a hyphen (`vX.Y.Z-rc1`) | *Internal testing* |
+| Direct push to `main` | Nothing, it is only built and tested. With `[voll]` in the message of the last commit: *Internal testing* |
+| Every night if `main` has changed, or *Actions → Build → Run workflow* on `main` | *Internal testing*, rolled out to the internal testers at once |
 
-Every push to `main` therefore reaches the internal testers; the production devices only get a tagged version.
+*Production* reaches every device with the app from Google Play, without stages. A version cannot be taken back,
+only be replaced by a newer one. There are two ways to it; use one of them, not both:
 
-1. Update `CHANGELOG.md` and the short Play release notes in `play/whatsnew/whatsnew-de-DE` and
-   `whatsnew-en-US` (at most 500 characters each; the CI fails on longer ones).
+**With a pull request:** keep the section *Unveröffentlicht* of `CHANGELOG.md` and the short Play release notes in
+`play/whatsnew/whatsnew-de-DE` and `whatsnew-en-US` (at most 500 characters each; the CI fails on longer ones) up to
+date in the pull request, then merge it.
+
+**By hand,** after direct pushes to `main`:
+
+1. Rename the section *Unveröffentlicht* to `[X.Y.Z] – date` and put a new, empty `## [Unveröffentlicht]` above it.
+   Without it the next automatic release stops with an error. Set `versionName` to X.Y.Z, update the Play release notes.
 2. Push an annotated tag whose message is the changelog section in English:
    `git tag -a vX.Y.Z -F notes.md --cleanup=verbatim`.
-3. The CI builds and signs APK and App Bundle, attaches both to the GitHub release and uploads the
-   bundle to *Production*. Google reviews it; the review status is under *Publishing overview*.
+3. Raise `versionName` on `main` to the next patch version.
+
+Either way the CI builds and signs APK and App Bundle, attaches both to the GitHub release and uploads the bundle to
+*Production*. Google reviews it; the review status is under *Publishing overview*. Any other tag, such as
+`voice-models-1` for the language packs, starts nothing.
 
 Without the secret nothing goes to Play: upload the `.aab` from the GitHub release by hand under
 *Testing → Internal testing*, then promote it to *Production*.
@@ -160,6 +173,25 @@ stack traces without uploading anything else. The same mapping is in the GitHub 
 The `versionCode` is the CI run number plus 100 (the run number started again at 1 once; the
 offset keeps it above every earlier build), so every build is higher than the one before. Play
 refuses an App Bundle whose `versionCode` was uploaded already – use a new tag, not a re-run.
+
+### Automatic release
+
+[`auto-release.yml`](../.github/workflows/auto-release.yml) makes a version out of **every merged pull request**: it takes
+`versionName` from `app/build.gradle.kts`, gives the section *Unveröffentlicht* of the changelog this version and the
+date, sets the tag `vX.Y.Z`, starts the full build for it and raises `versionName` on `main` to the next patch version.
+
+- **No release:** put `[kein Release]` into the title of the pull request or give it the label `kein-release`, both
+  *before* merging. Direct pushes to `main` never release, nor do changes only to documentation (`*.md`, `docs/`, `LICENSE`)
+  or only below `.github/`. What has been merged that way goes out with the next release.
+- **Dependabot** sets the label itself (`.github/dependabot.yml`), so library updates wait for the next release.
+- **Larger step** (2.4.x to 2.5.0): raise `versionName` by hand before merging; the workflow only counts the last number up.
+- **By hand:** *Actions → Auto-Release → Run workflow*, or `gh workflow run auto-release.yml --ref main`. This releases
+  the current state of `main`, for example after direct pushes. The entries have to be under *Unveröffentlicht*.
+- **Release text on GitHub:** the German changelog section under the heading "Changes (German)". For an English text set
+  the tag by hand, see above.
+- **Play release notes** that nobody has changed since the last version are replaced by "Fixes and updates."
+  (`.github/scripts/whatsnew.sh`), so that Play does not show old news with a new version. With a tag set by hand they are
+  taken as they are.
 
 ### Automatic upload
 

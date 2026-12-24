@@ -15,6 +15,14 @@ Please open an issue first and describe your plan.
 - Ausnahme: Die Texterkennung (OCR) nutzt Google ML Kit mit den Google-Play-Dienste-Bibliotheken, die es braucht. Beides ist nicht quelloffen (Lizenzen in `THIRD-PARTY-NOTICES.txt`, Teil 12 und 13); die Erkennung läuft auf dem Gerät.
   Exception: text recognition (OCR) uses Google ML Kit with the Google Play services libraries it needs. Neither is open source (licences in `THIRD-PARTY-NOTICES.txt`, parts 12 and 13); recognition runs on the device.
 - Keine Passwörter, internen Hostnamen oder Kundendaten in Code, Tests oder Screenshots.
+- Neue oder geänderte Bibliothek: Liste „Components“ in `THIRD-PARTY-NOTICES.txt` nachziehen, `.github/scripts/check-notices.sh` muss grün sein.
+  New or changed library: update the list "Components" in `THIRD-PARTY-NOTICES.txt`; `.github/scripts/check-notices.sh` must pass.
+
+Der Merge eines Pull Requests veröffentlicht sofort eine neue Version, auch bei Google Play (`.github/workflows/auto-release.yml`).
+Soll er das nicht, **vor** dem Merge `[kein Release]` in den Titel schreiben oder das Label `kein-release` setzen.
+
+Merging a pull request publishes a new version right away, on Google Play too. To avoid that, put `[kein Release]` into
+the title or set the label `kein-release` **before** merging. See [Automatic release](docs/play-store.md#automatic-release).
 
 ## Developer Certificate of Origin (DCO)
 
