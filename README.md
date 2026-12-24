@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/ict-baden/industrialkeyboard/releases/latest"><img alt="Download: latest release" src="https://img.shields.io/badge/Download-latest%20release-2ea44f?logo=github&amp;logoColor=white"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android 8.0+">
-  <img src="https://img.shields.io/badge/Version-2.2.5-4338CA" alt="Version 2.2.5">
+  <a href="https://github.com/ict-baden/industrialkeyboard/releases/latest"><img src="https://img.shields.io/github/v/release/ict-baden/industrialkeyboard?label=Version&amp;color=4338CA" alt="Version of the latest release"></a>
   <img src="https://img.shields.io/badge/Zebra-DataWedge-000000" alt="Zebra DataWedge">
   <img src="https://img.shields.io/badge/Honeywell-Scanner-E4002B" alt="Honeywell">
   <img src="https://img.shields.io/badge/MDM-Managed%20Config-0891B2" alt="Managed configuration">
@@ -83,7 +83,7 @@
 **1. Install the app** – get it from [Google Play](https://play.google.com/store/apps/details?id=de.ictbaden.industrialkeyboard) (also through managed Google Play of your EMM), or download the APK from the [releases](../../releases/latest) and distribute it with your MDM or install it over USB:
 
 ```bash
-adb install -r IndustrialKeyboard-2.2.5.apk
+adb install -r IndustrialKeyboard-<version>.apk
 ```
 
 **2. Switch it on** – open *Industrial Keyboard* on the device, tap **Enable** and **Select**. Over USB:
@@ -154,7 +154,8 @@ not have, such as right Ctrl, AltGr and the Enter of a number pad ([macros](docs
 
 - **Scan tab and scan key** – tap to read one barcode, hold for continuous scanning. The
   keyboard pulls the scanner's soft trigger: Zebra DataWedge and Honeywell are detected
-  automatically, any other scanner app can be triggered with an intent.
+  automatically, any other scanner app can be triggered with an intent. On devices without a scan engine
+  the camera opens in place of the keys.
 - **Scan results** – the scanner usually types the barcode itself (keystroke output, the
   recommended way). If your scanner can only send a broadcast, switch on `scanner.input` and the
   keyboard types the data into the focused field, followed by Enter or Tab. It is off by default
@@ -178,7 +179,8 @@ Details and a DataWedge example: [Scanner & app integration](docs/integration.md
 }
 ```
 
-Each layout becomes a tab next to *ABC*, *123* and *Fn*; other apps can open it with an intent.
+Each layout becomes a button in the toolbar, or a tab next to *ABC*, *123* and *Fn* if you use the tab bar;
+other apps can open it with an intent.
 Reference: [Configuration](docs/configuration.md#custom-layouts).
 
 ## ⚠️ Limitations

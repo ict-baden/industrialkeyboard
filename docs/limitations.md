@@ -12,8 +12,8 @@ does not do.
 | Zebra HC20 | 15 | DataWedge | tested, all bugs found there are fixed (see [Changelog](../CHANGELOG.md)) |
 
 Other Zebra devices with DataWedge should behave the same but have not been tried. The keyboard
-runs on any Android 8.0 (API 26) or later; without a supported scanner the scan tab and the scan
-key are hidden.
+runs on any Android 8.0 (API 26) or later. Without a supported scanner it scans with the camera; without
+a camera, too, the scan tab and the scan key are hidden.
 
 ## Not tested
 
@@ -148,8 +148,9 @@ Please report results on other devices in the
 - Next-word suggestions come from a small fixed list (German and English); other languages have none yet. Gboard learns from typing, this keyboard does not.
 - The clipboard history lives only in memory: it is empty after the keyboard restarts, and Android lets the keyboard see only what is copied while it is the selected keyboard.
 - The internet permission is there only for the language packs of the free dictation (downloaded on request); nothing else in the app uses the network.
-- Camera scan reads one code per tap and has no batch or multi-code mode; a scan engine is faster
-  and works in the dark. The camera picture fills only the keyboard area.
+- Camera scan reads one code at a time – one per tap, or one after the other with
+  [`continuous`](configuration.md#scannercamera--scanning-with-the-camera) – and never all codes of a picture
+  at once; a scan engine is faster and works in the dark. The camera picture fills only the keyboard area.
 - Key labels are not translated (they are what the keys type) – except on the text editing panel.
   Screen readers get translated names ("Shift", "Delete", "Page up" …).
 - Accessibility covers the basics of EN 301 549 / BITV and has not been audited

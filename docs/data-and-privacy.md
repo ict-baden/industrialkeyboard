@@ -47,7 +47,9 @@ device (no text).
 
 **Camera:** on devices without a scan engine the keyboard can read barcodes with the camera
 ([`scanner.trigger`](configuration.md#scanner)). The camera runs only while its picture is shown in
-the keyboard (after a tap on scan, at most one minute) and stops after the first code. The pictures
+the keyboard: from a tap on scan until the first code, ✕ or one minute without a code. The administrator can
+change that: with `scanner.camera.continuous` it stays on after a code, and `timeoutSeconds` sets another
+time or none. The pictures
 are decoded in memory on the device and are neither stored nor sent; only the barcode text is typed
 into the field. Android asks for the camera permission the first time. The same camera reads a
 configuration QR code when you choose **Import from barcode** in the settings.

@@ -12,6 +12,9 @@ The scan tab, the scan key and the macro `{SCAN}` pull the scanner's **soft trig
 | Scan pad – hold | Scans while you hold it (like the hardware trigger), stops when you let go |
 | Scan key, `{SCAN}` | Start / stop (toggle) |
 
+On a device without a scan engine they open the **camera** in place of the keys instead
+([`scanner.camera`](configuration.md#scannercamera--scanning-with-the-camera)).
+
 Which scanner is used is set with [`scanner.trigger`](configuration.md#scanner):
 
 | Trigger | What the keyboard sends |
@@ -19,9 +22,11 @@ Which scanner is used is set with [`scanner.trigger`](configuration.md#scanner):
 | `datawedge` (Zebra) | Broadcast `com.symbol.datawedge.api.ACTION` to `com.symbol.datawedge` with `com.symbol.datawedge.api.SOFT_SCAN_TRIGGER` = `START_SCANNING`, `STOP_SCANNING` or `TOGGLE_SCANNING` |
 | `honeywell` | Broadcast `com.honeywell.aidc.action.ACTION_CONTROL_SCANNER` to `com.intermec.datacollectionservice` with the boolean `com.honeywell.aidc.extra.EXTRA_SCAN` (not yet tested on a Honeywell device) |
 | `intent` | Broadcast `scanner.intentAction` (to `scanner.intentPackage`, if set) for start and toggle; there is no stop |
-| `auto` (default) | `datawedge` if DataWedge is installed, otherwise `honeywell` if the Honeywell service is installed, otherwise none |
+| `camera` | Nothing – the keyboard reads the barcode itself with the camera and types it |
+| `none` | Nothing; the scan tab and the scan key are hidden |
+| `auto` (default) | The device's scan engine: `datawedge` if DataWedge is installed and lists a built-in imager or laser or a connected scanner, `honeywell` if the Honeywell scanner service is installed. Without a scan engine `camera` |
 
-Without a scanner the scan tab and the scan key are hidden.
+Without a scanner and camera the scan tab and the scan key are hidden.
 
 With DataWedge the soft trigger works for the DataWedge profile of the app in the foreground –
 the app you are typing into. Make sure that profile has the barcode input enabled.

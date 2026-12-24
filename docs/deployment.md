@@ -23,7 +23,7 @@ Add the APK from the [releases](../../../releases/latest) to your EMM's app cata
 or install it over USB:
 
 ```bash
-adb install -r IndustrialKeyboard-2.2.5.apk
+adb install -r IndustrialKeyboard-<version>.apk
 ```
 
 The app needs no permissions apart from vibration, NFC, network (only to download a language pack

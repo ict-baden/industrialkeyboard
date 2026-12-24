@@ -301,7 +301,7 @@ every language: [Error codes](error-codes.md).
 | `emojiKey` | `true` / `false` | `true` | 😊 between comma and space bar in normal text fields (not in passwords, e-mail and web addresses, numbers); opens the emoji panel with categories and skin tones, **ABC** returns. Recently used emoji are kept in memory only; the picker remembers the chosen skin tone per emoji on the device |
 | `oneHanded` | `off`, `left`, `right` | `off` | One-handed mode like Gboard: the keys about 80 % wide at that side; the free side shows ⇄ (other side) and ⤢ (full width). Also from the toolbar ⊞ |
 | `keyBorders` | `true` / `false` | `true` | Letter keys drawn as tiles. `false`: only the letters on the keyboard background, like Gboard with "Key borders" off. Enter and `?123` are pills like in Gboard either way |
-| `keyHeight` | 70–160 (percent) | `100` | Row height; 100 % = 54 dp. Use 120–140 for gloves, or let users switch on [glove mode](#quicktoggles--quick-toggles-on-the-device) (at least 130 %) |
+| `keyHeight` | 70–160 (percent) | `100` | Row height; 100 % follows the screen height like Gboard (about 6.8 % of it, 54 to 70 dp; in landscape 48 to 54 dp). Use 120–140 for gloves, or let users switch on [glove mode](#quicktoggles--quick-toggles-on-the-device) (at least 130 %) |
 | `width` | 50–100 (percent) | `100` | Width of the keys, centered – for tablets and landscape |
 | `numberRow` | `true` / `false` | `false` | Row with 1–0 above the letters |
 | `functionRow` | `true` / `false` | `false` | Row with F1–F12 above the letters (and above the number row) |
