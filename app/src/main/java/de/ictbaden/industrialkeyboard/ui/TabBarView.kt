@@ -23,6 +23,8 @@ import android.view.animation.PathInterpolator
 import android.widget.Button
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.withSave
+import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
@@ -273,9 +275,35 @@ class TabBarView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(palette.tabBar)
-        val beforeTabs = canvas.save()
-        if (maxScroll > 0) canvas.clipRect(0f, 0f, tabsRight, height.toFloat())
-        canvas.translate(-scroll, 0f)
+        // Not in the block: there `height` is that of the canvas, the whole window.
+        val bottom = height.toFloat()
+        canvas.withSave {
+            if (maxScroll > 0) clipRect(0f, 0f, tabsRight, bottom)
+            translate(-scroll, 0f)
+            drawTabs(this)
+        }
+        if (scroll > 0f) drawEdge(canvas, 0f, 1f)
+        if (scroll < maxScroll) drawEdge(canvas, tabsRight, -1f)
+        if (showMic) {
+            // Like Gboard: the microphone sits in a round key-coloured bubble.
+            fill.color = palette.key
+            canvas.drawCircle(micCell.centerX(), micCell.centerY(), dp(20f), fill)
+            if (pressedIndex == MIC) {
+                fill.color = palette.pressed
+                canvas.drawCircle(micCell.centerX(), micCell.centerY(), dp(20f), fill)
+            }
+            drawIcon(canvas, R.drawable.kb_mic, micCell.centerX(), micCell.centerY(), dp(24f), palette.tabText)
+        }
+        if (showHide) {
+            if (pressedIndex == HIDE) {
+                fill.color = palette.pressed
+                canvas.drawCircle(hideCell.centerX(), hideCell.centerY(), dp(18f), fill)
+            }
+            drawIcon(canvas, R.drawable.kb_hide, hideCell.centerX(), hideCell.centerY(), dp(26f), palette.tabText)
+        }
+    }
+
+    private fun drawTabs(canvas: Canvas) {
         if (!pill.isEmpty) {
             fill.color = palette.accent
             canvas.drawRoundRect(pill, pill.height() / 2, pill.height() / 2, fill)
@@ -302,26 +330,6 @@ class TabBarView(context: Context) : View(context) {
                 canvas.drawText(shown, cell.centerX(), cell.centerY() - (text.descent() + text.ascent()) / 2, text)
             }
         }
-        canvas.restoreToCount(beforeTabs)
-        if (scroll > 0f) drawEdge(canvas, 0f, 1f)
-        if (scroll < maxScroll) drawEdge(canvas, tabsRight, -1f)
-        if (showMic) {
-            // Like Gboard: the microphone sits in a round key-coloured bubble.
-            fill.color = palette.key
-            canvas.drawCircle(micCell.centerX(), micCell.centerY(), dp(20f), fill)
-            if (pressedIndex == MIC) {
-                fill.color = palette.pressed
-                canvas.drawCircle(micCell.centerX(), micCell.centerY(), dp(20f), fill)
-            }
-            drawIcon(canvas, R.drawable.kb_mic, micCell.centerX(), micCell.centerY(), dp(24f), palette.tabText)
-        }
-        if (showHide) {
-            if (pressedIndex == HIDE) {
-                fill.color = palette.pressed
-                canvas.drawCircle(hideCell.centerX(), hideCell.centerY(), dp(18f), fill)
-            }
-            drawIcon(canvas, R.drawable.kb_hide, hideCell.centerX(), hideCell.centerY(), dp(26f), palette.tabText)
-        }
     }
 
     /**
@@ -334,16 +342,16 @@ class TabBarView(context: Context) : View(context) {
         // Plain below the arrow, then it fades.
         val shader = edgeShader ?: LinearGradient(0f, 0f, width, 0f, intArrayOf(palette.tabBar, palette.tabBar, clear), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP).also { edgeShader = it }
         edge.shader = shader
-        val saved = canvas.save()
-        canvas.translate(x, 0f)
-        canvas.scale(direction, 1f)
-        canvas.drawRect(0f, 0f, width, height.toFloat(), edge)
         arrow.color = palette.tabText
         arrow.strokeWidth = dp(2f)
-        val middle = height / 2f
-        canvas.drawLine(dp(3f), middle, dp(7f), middle - dp(4f), arrow)
-        canvas.drawLine(dp(3f), middle, dp(7f), middle + dp(4f), arrow)
-        canvas.restoreToCount(saved)
+        val bottom = height.toFloat()
+        val middle = bottom / 2
+        canvas.withTranslation(x) {
+            scale(direction, 1f)
+            drawRect(0f, 0f, width, bottom, edge)
+            drawLine(dp(3f), middle, dp(7f), middle - dp(4f), arrow)
+            drawLine(dp(3f), middle, dp(7f), middle + dp(4f), arrow)
+        }
     }
 
     private fun drawIcon(canvas: Canvas, @DrawableRes res: Int, cx: Float, cy: Float, size: Float, color: Int) {

@@ -1,6 +1,8 @@
 package de.ictbaden.industrialkeyboard.ui
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.SystemClock
@@ -125,6 +127,27 @@ class TabBarViewTest {
         // Back to the first one, and not beyond.
         bar.drag(from = 20 * density, to = 900 * density)
         assertEquals(6f, dp(bar.tabCells[0].left), 0.6f)
+    }
+
+    /** Pixels between [fromDp] and [toDp] that are neither background nor faded, with the bar drawn into a whole window. */
+    private fun TabBarView.ink(fromDp: Float, toDp: Float): Int {
+        val window = Bitmap.createBitmap(width, height * 5, Bitmap.Config.ARGB_8888)
+        draw(Canvas(window))
+        return ((fromDp * density).toInt() until (toDp * density).toInt()).sumOf { x -> (0 until height).count { y -> window.getPixel(x, y) == palette.tabText } }
+    }
+
+    @Test
+    fun `an arrow shows where more tabs follow`() {
+        // 5 × 48 dp end exactly where the microphone begins: without the arrow nothing would show that there are more.
+        val bar = bar(tabs(3))
+        val end = dp(bar.end())
+        assertTrue(bar.ink(end - 8, end) > 0)
+        assertEquals("none at the left", 0, bar.ink(0f, 8f))
+        bar.drag(from = 200 * density, to = -900 * density)
+        assertTrue(bar.ink(0f, 8f) > 0)
+        assertEquals("none at the right", 0, bar.ink(end - 8, end))
+        val fits = bar(tabs(0))
+        assertEquals(0, fits.ink(0f, 8f) + fits.ink(end - 8, end))
     }
 
     @Test
