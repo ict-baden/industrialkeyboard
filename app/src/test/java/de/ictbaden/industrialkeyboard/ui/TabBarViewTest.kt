@@ -23,6 +23,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -45,13 +46,16 @@ class TabBarViewTest {
         return KeyboardRenderer.tabs(KeyboardConfig(layout = LayoutSettings(topBar = bar), customLayouts = custom), scanAvailable = true)!!
     }
 
-    private fun bar(tabs: List<TabBarView.Tab>, selected: String? = null, widthDp: Int = 360, toolbar: Boolean = true) = TabBarView(context).apply {
+    private fun bar(tabs: List<TabBarView.Tab>, selected: String? = null, widthDp: Int = 360, toolbar: Boolean = true) =
+        barOf((widthDp * density).toInt(), tabs, selected, toolbar)
+
+    private fun barOf(pixels: Int, tabs: List<TabBarView.Tab>, selected: String? = null, toolbar: Boolean = true) = TabBarView(context).apply {
         showMic = true
         spread = toolbar
         onTab = { opened += it }
         onMic = { dictated++ }
         setTabs(tabs, selected, animate = false)
-        layout(0, 0, (widthDp * density).toInt(), (46 * density).toInt())
+        layout(0, 0, pixels, (46 * density).toInt())
     }
 
     private fun dp(px: Float) = px / density
@@ -148,6 +152,30 @@ class TabBarViewTest {
         assertEquals("none at the right", 0, bar.ink(end - 8, end))
         val fits = bar(tabs(0))
         assertEquals(0, fits.ink(0f, 8f) + fits.ink(end - 8, end))
+    }
+
+    @Test
+    fun `buttons that share the whole width are not taken for too wide`() {
+        // On some screens their widths add up to a tiny fraction of a pixel more than there is.
+        val screens = listOf(440 to 1080, 320 to 1080, 320 to 1200, 320 to 1280, 160 to 1280)
+        for ((dpi, pixels) in screens) for (layouts in 0..1) {
+            RuntimeEnvironment.setQualifiers("+${dpi}dpi")
+            val tabs = tabs(layouts)
+            val bar = barOf(pixels, tabs)
+            val at = "$pixels px, $dpi dpi, ${tabs.size} buttons"
+            val cells = bar.tabCells
+            val end = dp(bar.end())
+            assertEquals("$at: they do", end - 2, dp(cells.last().right), 0.1f)
+            assertEquals("$at: no arrow", 0, bar.ink(0f, 7f) + bar.ink(end - 7, end))
+            assertFalse(at, node(bar, View.NO_ID).isScrollable)
+            opened.clear()
+            bar.tap(cells.last().right - 3 * density)
+            bar.tap(cells.first().left + 3 * density)
+            // Lifted a little further on, still on the button.
+            bar.drag(from = cells[1].centerX() - 6 * density, to = cells[1].centerX() + 6 * density)
+            assertEquals(at, listOf(tabs.last().id, tabs.first().id, tabs[1].id), opened)
+            assertEquals(at, cells, bar.tabCells)
+        }
     }
 
     @Test

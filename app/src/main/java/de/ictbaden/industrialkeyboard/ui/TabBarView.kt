@@ -202,7 +202,8 @@ class TabBarView(context: Context) : View(context) {
             cells += RectF(x, dp(6f), x + w, height - dp(6f))
             x += w
         }
-        maxScroll = max(0f, x + dp(2f) - tabsRight)
+        // The widths add up to a tiny fraction more or less than the bar: only a whole pixel too much counts.
+        maxScroll = (x + dp(2f) - tabsRight).takeIf { it >= 1f } ?: 0f
         scroll = scroll.coerceIn(0f, maxScroll)
         a11y.invalidateRoot()
     }
