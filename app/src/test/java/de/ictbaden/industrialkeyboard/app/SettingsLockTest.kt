@@ -60,6 +60,7 @@ class SettingsLockTest {
     @After
     fun tearDown() {
         if (::controller.isInitialized && !settings.isDestroyed) controller.destroy()
+        ShadowDialog.reset()
         ConfigStore.reset()
     }
 

@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.material.divider.MaterialDivider
 import de.ictbaden.industrialkeyboard.R
+import de.ictbaden.industrialkeyboard.config.ConfigStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -103,6 +104,8 @@ class SettingsSearchTest {
 
     @Test
     fun `the settings screen filters and shows no matches`() {
+        // Another test may have left an admin password, which hides the rows.
+        ConfigStore.reset()
         ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 activity.search("xyzqq")

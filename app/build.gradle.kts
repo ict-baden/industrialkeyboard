@@ -88,6 +88,8 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
+                // Tests that open the whole settings screen need more than the default of 512 MB.
+                it.maxHeapSize = "1g"
                 // Screenshot tests (docs images) only run on request: ./gradlew recordRoborazziDebug -Pscreenshots
                 if (!project.hasProperty("screenshots")) it.exclude("**/screenshots/**")
             }
