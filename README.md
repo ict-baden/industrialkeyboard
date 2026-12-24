@@ -108,6 +108,9 @@ best-before date, PIN and e-mail. Every field opens the matching keys.
 | [`terminal-5250.json`](examples/terminal-5250.json) | The same with the keys of a 5250 terminal: *Send* (right Ctrl), *Reset*, *Attn*, *SysReq*, *Field exit*, *Field +*, *Field −* ([details](docs/configuration.md#keys-for-5250-terminals)) |
 | [`custom-layout.json`](examples/custom-layout.json) | A *Pick* tab with OK / Skip / Short / Damaged / Scan / Numbers |
 | [`classic-keys.json`](examples/classic-keys.json) | No tab bar: `?123` / `ABC` keys, AZERTY with number row, DataWedge trigger |
+| [`remote-desktop.json`](examples/remote-desktop.json) | Ctrl, Win and Alt above the letters and an *RDP* tab with Ctrl+Alt+End, Alt+Tab, Win+R … ([details](docs/configuration.md#ctrl-win-and-alt)) |
+| [`app-profiles.json`](examples/app-profiles.json) | Other keys per app: 7-8-9 for quantities, Fn for the terminal emulation, Ctrl/Win/Alt for remote desktop ([details](docs/configuration.md#appprofiles--app-profiles)) |
+| [`snippets.json`](examples/snippets.json) | Ready-made texts with shortcuts ([details](docs/configuration.md#snippets--snippets)) |
 
 A configuration without `"configVersion": 3` keeps the defaults of 2.1 for everything it leaves out
 (tabs instead of the toolbar, no suggestions …), so configurations written for 2.1 work unchanged.
