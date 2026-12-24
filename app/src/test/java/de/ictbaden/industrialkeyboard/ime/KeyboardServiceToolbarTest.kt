@@ -1,5 +1,6 @@
 package de.ictbaden.industrialkeyboard.ime
 
+import android.text.InputType
 import androidx.core.view.children
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.ictbaden.industrialkeyboard.config.Tabs
@@ -15,7 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
-/** Ways between the pages in the running keyboard: the toolbar, the ⊞ tiles and `{SHOW:…}`. */
+/** Ways between the pages in the running keyboard: the toolbar, the ⊞ tiles, `{SHOW:…}` and app profiles. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "de")
 class KeyboardServiceToolbarTest {
@@ -53,6 +54,20 @@ class KeyboardServiceToolbarTest {
     fun `tiles for function keys and scanning while their tabs are on`() {
         start()
         assertEquals(listOf("Funktionstasten", "Scannen", "Ziffernblock"), tiles().take(3))
+    }
+
+    @Test
+    fun `the rows of an app profile come and go with the field`() {
+        keyboard.start(config = """{"configVersion":3,"appProfiles":[{"fields":["none"],"modifierRow":true,"autoCapitalize":false}]}""")
+        fun labels() = keyboard.root.keyboard.layout!!.rows.flatMap { it.keys }.mapNotNull { it.label }
+        val height = keyboard.root.keyboard.heightRows
+        assertFalse("Ctrl" in labels())
+        keyboard.focus(InputType.TYPE_NULL)
+        assertTrue("Ctrl" in labels())
+        assertEquals(height + 1, keyboard.root.keyboard.heightRows)
+        keyboard.focus()
+        assertFalse("Ctrl" in labels())
+        assertEquals(height, keyboard.root.keyboard.heightRows)
     }
 
     @Test

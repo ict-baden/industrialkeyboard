@@ -830,15 +830,16 @@ lists them.
     { "name": "WMS quantity", "apps": ["com.example.wms"], "hints": ["*menge*", "*qty*", "*quantity*"], "page": "numeric", "numericOrder": "calculator" },
     { "name": "WMS", "apps": ["com.example.wms"], "suggestions": false, "autocorrect": false, "emojiKey": false, "alphabet": "qwertz", "scanSuffix": "{TAB}" },
     { "name": "SAP ITSmobile", "apps": ["com.symbol.enterprisebrowser", "com.android.chrome"], "fields": ["text", "none"], "page": "alpha", "topBar": "tabs", "suggestions": false, "autocorrect": false, "emojiKey": false, "scanSuffix": "{ENTER}" },
-    { "name": "Terminal emulation", "apps": ["com.wavelink.*", "com.staylinked.*"], "page": "function", "topBar": "tabs", "alphabet": "qwerty", "suggestions": false, "autocorrect": false, "emojiKey": false, "scanSuffix": "{ENTER}" }
+    { "name": "Terminal emulation", "apps": ["com.wavelink.*", "com.staylinked.*"], "page": "function", "topBar": "tabs", "alphabet": "qwerty", "functionRow": true, "emojiKey": false, "suggestions": false, "autocorrect": false, "autoCapitalize": false, "doubleSpacePeriod": false, "scanSuffix": "{ENTER}" },
+    { "name": "Remote desktop", "apps": ["com.microsoft.rdc.*"], "modifierRow": true, "functionModifiers": true, "suggestions": false, "autoCapitalize": false }
   ]
 }
 ```
 
 The whole file: [`examples/app-profiles.json`](../examples/app-profiles.json). Put the specific
 rules (with `hints`) before the general rule for the same app. ITSmobile gets `topBar: tabs`, so
-`Fn` (F1–F12 = the ITSmobile buttons) is one tap away. The terminal package names are examples –
-check them on your devices.
+`Fn` (F1–F12 = the ITSmobile buttons) is one tap away. Ctrl, Win and Alt take a row of keys only in the
+remote desktop. The package names are examples – check them on your devices.
 
 **Conditions** – at least one per profile:
 
@@ -858,9 +859,15 @@ check them on your devices.
 | `numericOrder` | `phone`, `calculator` | `layout.numericOrder` |
 | `topBar` | `toolbar`, `tabs` | `layout.topBar` |
 | `emojiKey` | `true` / `false` | `appearance.emojiKey` |
+| `functionRow` ¹, `modifierRow` ¹, `numberRow` ¹ | `true` / `false` | The rows of [`appearance`](#appearance) above the letters: F1–F12, Ctrl/Win/Alt, digits |
+| `functionModifiers` ¹ | `true` / `false` | `appearance.functionModifiers` – Ctrl, Win and Alt on the Fn tab |
 | `suggestions` | `true` / `false` | `typing.suggestions` |
 | `autocorrect` | `true` / `false` | `typing.autocorrect` |
+| `autoCapitalize` ¹ | `true` / `false` | `typing.autoCapitalize` |
+| `doubleSpacePeriod` ¹ | `true` / `false` | `typing.doubleSpacePeriod` |
 | `scanSuffix` | [macro](#macros), `""` = nothing | [`scanner.data.suffix`](#scannerdata--scan-data-formatting) (and so also the old `scanner.input.suffix`); a matching `scanner.data.rules[].suffix` still wins |
+
+¹ From version 2.4 on; older versions ignore it.
 
 How profiles are matched:
 
@@ -875,12 +882,15 @@ How profiles are matched:
   (`scanner.input`, also DataWedge intent output). DataWedge or Honeywell **keystroke** output
   keeps the suffix set in DataWedge or the Honeywell settings.
 - `topBar` changes per app whether the toolbar (with ⊞) or the tabs are shown, and so whether
-  the ⊞ tiles (text editing, quick toggles) are reachable there. Switching between apps with a
-  different `topBar` or `alphabet` can change the keyboard height.
+  the ⊞ tiles (text editing, quick toggles) are reachable there.
+- **The keyboard changes its height** when an app with other rows is opened (`functionRow`,
+  `modifierRow`, `numberRow`, `functionModifiers`). Within one app it does so only if profiles with
+  other rows match other fields (`fields`, `hints`), which is best avoided.
 - Booleans in a profile are strict: `true`, `false` or the texts `"true"` and `"false"`. Elsewhere
   in the format a wrong value counts as the default; in a profile a missing value means "keep the
   configured value", so a typo must not silently switch something off.
-- Unknown options inside a profile are ignored, so newer files work with older versions. A typo
+- Unknown options inside a profile are ignored, so newer files work with older versions – unless a
+  profile sets nothing else: then it counts as empty there and the file is rejected. A typo
   such as `"Page"` is caught only when the profile then sets nothing at all
   (`appProfiles[0]: sets nothing (…)`).
 - To find the package of an app: `adb shell dumpsys window | grep mCurrentFocus`, or

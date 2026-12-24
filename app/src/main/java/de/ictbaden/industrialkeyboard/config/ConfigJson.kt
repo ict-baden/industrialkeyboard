@@ -351,8 +351,14 @@ object ConfigJson {
         putOpt("numericOrder", p.numericOrder?.key)
         putOpt("topBar", p.topBar?.key)
         putOpt("emojiKey", p.emojiKey)
+        putOpt("functionRow", p.functionRow)
+        putOpt("modifierRow", p.modifierRow)
+        putOpt("functionModifiers", p.functionModifiers)
+        putOpt("numberRow", p.numberRow)
         putOpt("suggestions", p.suggestions)
         putOpt("autocorrect", p.autocorrect)
+        putOpt("autoCapitalize", p.autoCapitalize)
+        putOpt("doubleSpacePeriod", p.doubleSpacePeriod)
         putOpt("scanSuffix", p.scanSuffix)
     }
 
@@ -399,12 +405,21 @@ object ConfigJson {
             numericOrder = optEnum<NumericOrder>(json, "numericOrder", where),
             topBar = optEnum<TopBar>(json, "topBar", where),
             emojiKey = optBool(json, "emojiKey", where),
+            functionRow = optBool(json, "functionRow", where),
+            modifierRow = optBool(json, "modifierRow", where),
+            functionModifiers = optBool(json, "functionModifiers", where),
+            numberRow = optBool(json, "numberRow", where),
             suggestions = optBool(json, "suggestions", where),
             autocorrect = optBool(json, "autocorrect", where),
+            autoCapitalize = optBool(json, "autoCapitalize", where),
+            doubleSpacePeriod = optBool(json, "doubleSpacePeriod", where),
             scanSuffix = scanSuffix,
         )
         if (profile == AppProfile(name = name, apps = apps, fields = fields, hints = hints)) {
-            throw ConfigException("$where: sets nothing (page, alphabet, numericOrder, topBar, emojiKey, suggestions, autocorrect or scanSuffix)")
+            throw ConfigException(
+                "$where: sets nothing (page, alphabet, numericOrder, topBar, emojiKey, functionRow, modifierRow, functionModifiers, " +
+                    "numberRow, suggestions, autocorrect, autoCapitalize, doubleSpacePeriod or scanSuffix)",
+            )
         }
         return profile
     }

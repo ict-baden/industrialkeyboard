@@ -34,6 +34,11 @@ class AppProfilesTextTest {
         assertEquals("page: numeric · suggestions: false", lines[2])
         assertEquals("2. " + context.getString(R.string.app_profile_unnamed, 2), lines[4])
         assertEquals("scanSuffix: \"\"", lines[6])
+        val rows = AppProfile(apps = listOf("com.c"), functionRow = true, modifierRow = true, functionModifiers = false, numberRow = false, autoCapitalize = false, doubleSpacePeriod = false)
+        assertEquals(
+            "functionRow: true · modifierRow: true · functionModifiers: false · numberRow: false · autoCapitalize: false · doubleSpacePeriod: false",
+            AppProfilesText.overrides(rows).joinToString(" · "),
+        )
         assertTrue(text.endsWith(context.getString(R.string.app_profiles_first_wins)))
     }
 }

@@ -33,7 +33,7 @@ class AppProfilesJsonTest {
     @Test
     fun `the example is read completely`() {
         val c = ConfigJson.parse(example())
-        assertEquals(4, c.appProfiles.size)
+        assertEquals(5, c.appProfiles.size)
         assertEquals(
             AppProfile(
                 name = "WMS quantity",
@@ -78,11 +78,25 @@ class AppProfilesJsonTest {
                 alphabet = Alphabet.QWERTY,
                 topBar = TopBar.TABS,
                 emojiKey = false,
+                functionRow = true,
                 suggestions = false,
                 autocorrect = false,
+                autoCapitalize = false,
+                doubleSpacePeriod = false,
                 scanSuffix = "{ENTER}",
             ),
             c.appProfiles[3],
+        )
+        assertEquals(
+            AppProfile(
+                name = "Remote desktop",
+                apps = listOf("com.microsoft.rdc.*"),
+                modifierRow = true,
+                functionModifiers = true,
+                suggestions = false,
+                autoCapitalize = false,
+            ),
+            c.appProfiles[4],
         )
         // Profiles never change the stored values themselves.
         assertEquals(KeyboardConfig().typing, c.typing)
@@ -92,7 +106,8 @@ class AppProfilesJsonTest {
     @Test
     fun `round trip, also in the compact QR form`() {
         val c = ConfigJson.parse(example()).copy(
-            appProfiles = ConfigJson.parse(example()).appProfiles + AppProfile(fields = setOf(FieldKind.URL, FieldKind.EMAIL), scanSuffix = ""),
+            appProfiles = ConfigJson.parse(example()).appProfiles + AppProfile(fields = setOf(FieldKind.URL, FieldKind.EMAIL), scanSuffix = "") +
+                AppProfile(fields = setOf(FieldKind.PHONE), functionRow = false, modifierRow = false, functionModifiers = false, numberRow = false, autoCapitalize = true, doubleSpacePeriod = true),
         )
         assertEquals(c, ConfigJson.parse(ConfigJson.write(c)))
         val defaults = ConfigJson.write(KeyboardConfig())
@@ -163,9 +178,14 @@ class AppProfilesJsonTest {
         assertEquals("appProfiles[0].suggestions: true or false expected", profileError(""""apps":["a"],"suggestions":"no""""))
         assertEquals("appProfiles[0].autocorrect: true or false expected", profileError(""""apps":["a"],"autocorrect":1"""))
         assertEquals("appProfiles[0].emojiKey: true or false expected", profileError(""""apps":["a"],"emojiKey":"flase""""))
+        for (name in listOf("functionRow", "modifierRow", "functionModifiers", "numberRow", "autoCapitalize", "doubleSpacePeriod")) {
+            assertEquals("appProfiles[0].$name: true or false expected", profileError(""""apps":["a"],"$name":"ja""""))
+            assertEquals("alone enough for a profile", KeyboardConfig(), ConfigJson.parse("""{"configVersion":3,"appProfiles":[{"apps":["a"],"$name":true}]}""").copy(appProfiles = emptyList()))
+        }
         assertEquals("appProfiles[0].scanSuffix: unknown token {ENTRR}", profileError(""""apps":["a"],"scanSuffix":"{ENTRR}""""))
         assertEquals(
-            "appProfiles[0]: sets nothing (page, alphabet, numericOrder, topBar, emojiKey, suggestions, autocorrect or scanSuffix)",
+            "appProfiles[0]: sets nothing (page, alphabet, numericOrder, topBar, emojiKey, functionRow, modifierRow, functionModifiers, " +
+                "numberRow, suggestions, autocorrect, autoCapitalize, doubleSpacePeriod or scanSuffix)",
             profileError(""""apps":["a"],"Page":"numeric""""),
         )
         // The index names the profile that is wrong.

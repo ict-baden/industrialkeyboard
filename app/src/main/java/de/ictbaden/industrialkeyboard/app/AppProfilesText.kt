@@ -31,8 +31,14 @@ object AppProfilesText {
         p.numericOrder?.let { "numericOrder: ${it.key}" },
         p.topBar?.let { "topBar: ${it.key}" },
         p.emojiKey?.let { "emojiKey: $it" },
+        p.functionRow?.let { "functionRow: $it" },
+        p.modifierRow?.let { "modifierRow: $it" },
+        p.functionModifiers?.let { "functionModifiers: $it" },
+        p.numberRow?.let { "numberRow: $it" },
         p.suggestions?.let { "suggestions: $it" },
         p.autocorrect?.let { "autocorrect: $it" },
+        p.autoCapitalize?.let { "autoCapitalize: $it" },
+        p.doubleSpacePeriod?.let { "doubleSpacePeriod: $it" },
         p.scanSuffix?.let { "scanSuffix: ${it.ifEmpty { "\"\"" }}" },
     )
 

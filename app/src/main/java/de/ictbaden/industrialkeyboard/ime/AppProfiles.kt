@@ -75,10 +75,18 @@ object AppProfiles {
                 numericOrder = profile.numericOrder ?: config.layout.numericOrder,
                 topBar = profile.topBar ?: config.layout.topBar,
             ),
-            appearance = profile.emojiKey?.let { config.appearance.copy(emojiKey = it) } ?: config.appearance,
+            appearance = config.appearance.copy(
+                emojiKey = profile.emojiKey ?: config.appearance.emojiKey,
+                functionRow = profile.functionRow ?: config.appearance.functionRow,
+                modifierRow = profile.modifierRow ?: config.appearance.modifierRow,
+                functionModifiers = profile.functionModifiers ?: config.appearance.functionModifiers,
+                numberRow = profile.numberRow ?: config.appearance.numberRow,
+            ),
             typing = config.typing.copy(
                 suggestions = profile.suggestions ?: config.typing.suggestions,
                 autocorrect = profile.autocorrect ?: config.typing.autocorrect,
+                autoCapitalize = profile.autoCapitalize ?: config.typing.autoCapitalize,
+                doubleSpacePeriod = profile.doubleSpacePeriod ?: config.typing.doubleSpacePeriod,
             ),
             scanner = profile.scanSuffix?.let { config.scanner.copy(data = config.scanner.data.copy(suffix = it)) } ?: config.scanner,
         )

@@ -403,8 +403,15 @@ data class AppProfile(
     val numericOrder: NumericOrder? = null,
     val topBar: TopBar? = null,
     val emojiKey: Boolean? = null,
+    /** Rows of keys: the keyboard gets higher or lower when an app with other rows is opened. */
+    val functionRow: Boolean? = null,
+    val modifierRow: Boolean? = null,
+    val functionModifiers: Boolean? = null,
+    val numberRow: Boolean? = null,
     val suggestions: Boolean? = null,
     val autocorrect: Boolean? = null,
+    val autoCapitalize: Boolean? = null,
+    val doubleSpacePeriod: Boolean? = null,
     /** Replaces `scanner.data.suffix` (macro, `""` = nothing) for scans the keyboard types. */
     val scanSuffix: String? = null,
 ) {

@@ -203,6 +203,46 @@ class AppProfilesTest {
     }
 
     @Test
+    fun `rows and typing options reach their place, on and off`() {
+        fun values(c: KeyboardConfig) = listOf(
+            c.appearance.functionRow, c.appearance.modifierRow, c.appearance.functionModifiers, c.appearance.numberRow, c.typing.autoCapitalize, c.typing.doubleSpacePeriod,
+        )
+        fun profile(i: Int, value: Boolean) = AppProfile(
+            apps = listOf("x"),
+            functionRow = value.takeIf { i == 0 },
+            modifierRow = value.takeIf { i == 1 },
+            functionModifiers = value.takeIf { i == 2 },
+            numberRow = value.takeIf { i == 3 },
+            autoCapitalize = value.takeIf { i == 4 },
+            doubleSpacePeriod = value.takeIf { i == 5 },
+        )
+        for (value in listOf(true, false)) {
+            val base = KeyboardConfig().let { d ->
+                d.copy(
+                    appearance = d.appearance.copy(functionRow = !value, modifierRow = !value, functionModifiers = !value, numberRow = !value),
+                    typing = d.typing.copy(autoCapitalize = !value, doubleSpacePeriod = !value),
+                )
+            }
+            for (i in 0..5) {
+                val c = AppProfiles.apply(base, profile(i, value))
+                assertEquals("field $i", List(6) { if (it == i) value else !value }, values(c))
+                assertEquals("nothing else", base, c.copy(appearance = if (i < 4) base.appearance else c.appearance, typing = if (i < 4) c.typing else base.typing))
+            }
+            assertEquals("null changes nothing", base, AppProfiles.apply(base, AppProfile(apps = listOf("x"))))
+        }
+    }
+
+    @Test
+    fun `the rows of a profile change the height of the keyboard`() {
+        val base = KeyboardConfig()
+        fun rows(profile: AppProfile?) = KeyboardRenderer.heightRows(AppProfiles.apply(base, profile))
+        assertEquals(4, rows(null))
+        assertEquals(4, rows(AppProfile(apps = listOf("x"), suggestions = false)))
+        assertEquals(5, rows(AppProfile(apps = listOf("x"), modifierRow = true)))
+        assertEquals(6, rows(AppProfile(apps = listOf("x"), modifierRow = true, functionRow = true)))
+    }
+
+    @Test
     fun `values a profile does not set stay`() {
         val base = KeyboardConfig(typing = TypingSettings(suggestions = false, autocorrect = true))
         val c = AppProfiles.apply(base, AppProfile(apps = listOf("x"), suggestions = true))
