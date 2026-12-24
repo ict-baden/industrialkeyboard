@@ -455,12 +455,14 @@
     <string name="dictation_speak">Parlez maintenant</string>
     <string name="dictation_processing">Reconnaissance…</string>
     <string name="dictation_paused">En pause – touchez le micro</string>
+    <string name="dictation_service_note">Service vocal de l’appareil (éventuellement en ligne)</string>
     <string name="dictation_error_network">La reconnaissance vocale a besoin d’une connexion indisponible.</string>
     <string name="dictation_error_unavailable">Pas de reconnaissance vocale pour cette langue.</string>
     <string name="dictation_error_no_match">Pas compris – touchez le micro et parlez à nouveau.</string>
     <string name="mic_permission_granted">Micro autorisé. Touchez à nouveau le micro.</string>
     <string name="mic_permission_denied">Sans l’autorisation du micro, le clavier ne peut pas prendre de dictée.</string>
     <string name="voice_engine_on_device">Ici : reconnaissance sur l’appareil</string>
+    <string name="voice_engine_on_device_or_service">Ici : reconnaissance sur l’appareil ; sans son pack de langue, le service vocal de l’appareil (éventuellement en ligne)</string>
     <string name="voice_engine_service">Ici : service vocal de l’appareil (éventuellement en ligne)</string>
     <string name="voice_engine_none">Non disponible sur cet appareil</string>
     <string name="dictation_error_language_pack">Le pack de langue pour la reconnaissance sur l’appareil est en cours de téléchargement. Réessayez dans quelques minutes ou réglez la dictée sur « Automatique ».</string>

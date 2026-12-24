@@ -454,12 +454,14 @@
     <string name="dictation_speak">Jetzt sprechen</string>
     <string name="dictation_processing">Wird erkannt …</string>
     <string name="dictation_paused">Pausiert – Mikrofon antippen</string>
+    <string name="dictation_service_note">Sprachdienst des Geräts (ggf. online)</string>
     <string name="dictation_error_network">Die Spracherkennung braucht eine Verbindung, die nicht da ist.</string>
     <string name="dictation_error_unavailable">Für diese Sprache gibt es keine Spracherkennung.</string>
     <string name="dictation_error_no_match">Nicht verstanden – Mikrofon antippen und noch einmal sprechen.</string>
     <string name="mic_permission_granted">Mikrofon erlaubt. Bitte noch einmal auf das Mikrofon tippen.</string>
     <string name="mic_permission_denied">Ohne Mikrofon-Berechtigung kann die Tastatur kein Diktat aufnehmen.</string>
     <string name="voice_engine_on_device">Hier: Erkennung auf dem Gerät</string>
+    <string name="voice_engine_on_device_or_service">Hier: Erkennung auf dem Gerät; fehlt ihr Sprachpaket, der Sprachdienst des Geräts (ggf. online)</string>
     <string name="voice_engine_service">Hier: Sprachdienst des Geräts (ggf. online)</string>
     <string name="voice_engine_none">Auf diesem Gerät nicht verfügbar</string>
     <string name="dictation_error_language_pack">Das Sprachpaket für die Erkennung auf dem Gerät wird geladen. In ein paar Minuten noch einmal versuchen oder Diktat auf „Automatisch“ stellen.</string>

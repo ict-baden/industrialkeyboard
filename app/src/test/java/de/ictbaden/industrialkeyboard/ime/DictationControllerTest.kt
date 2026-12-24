@@ -2,16 +2,22 @@ package de.ictbaden.industrialkeyboard.ime
 
 import android.app.Application
 import android.content.Intent
+import android.content.pm.ResolveInfo
+import android.content.pm.ServiceInfo
 import android.os.Bundle
 import android.os.Looper
+import android.speech.RecognitionService
 import android.speech.SpeechRecognizer
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.ictbaden.industrialkeyboard.ime.DictationController.State
 import de.ictbaden.industrialkeyboard.voice.OfflineSpeechEngine
+import de.ictbaden.industrialkeyboard.voice.VoiceModels
+import de.ictbaden.industrialkeyboard.voice.installPack
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -34,7 +40,13 @@ class DictationControllerTest {
 
     /** What the panel and the field are told, in order; `…` = partial text. */
     private val events = mutableListOf<String>()
+    /** Each engine that was announced, and whether it had already been told to listen by then. */
+    private val engines = mutableListOf<Pair<Dictation.Engine, Boolean>>()
     private val listener = object : DictationController.Listener {
+        override fun onEngine(engine: Dictation.Engine) {
+            val latest = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
+            engines += engine to (free.calls.isNotEmpty() || latest != null && shadowOf(latest).lastRecognizerIntent != null)
+        }
         override fun onDictationState(state: State) {
             events += state.name
         }
@@ -70,10 +82,22 @@ class DictationControllerTest {
     @Before
     fun setUp() {
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
-        File(app.filesDir, "voice-models/de/am").mkdirs()
-        File(app.filesDir, "voice-models/de/conf").mkdirs()
-        File(app.filesDir, "voice-models/de/am/final.mdl").writeText("x")
+        VoiceModels.reset()
+        installPack(pack("de"))
     }
+
+    private fun pack(language: String) = File(app.filesDir, "voice-models/$language")
+
+    /** The device has a speech service, which may work online. */
+    private fun addService() = shadowOf(app.packageManager).addResolveInfoForIntent(
+        Intent(RecognitionService.SERVICE_INTERFACE),
+        ResolveInfo().apply {
+            serviceInfo = ServiceInfo().apply {
+                packageName = "com.example.speech"
+                name = "Service"
+            }
+        },
+    )
 
     @After
     fun tearDown() {
@@ -199,6 +223,75 @@ class DictationControllerTest {
         assertTrue(dictation.isActive)
         after(200)
         assertFalse(dictation.isActive)
+    }
+
+    // endregion
+
+    // region Android has no language pack for on-device recognition
+
+    /** Starts on-device recognition in [locale], which then reports that it has no language pack; the recognizer in use before that. */
+    private fun startWithoutPack(locale: Locale = Locale.GERMANY): SpeechRecognizer {
+        dictation.start(Dictation.Engine.ON_DEVICE, locale)
+        idle()
+        val first = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
+        shadowOf(first).triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
+        idle()
+        return first
+    }
+
+    @Test
+    fun `no language pack - the free model goes on, not the speech service`() {
+        addService()
+        val first = startWithoutPack()
+        assertSame("no other recognizer", first, ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        assertEquals(listOf("start"), free.calls)
+        assertEquals(listOf(Dictation.Engine.ON_DEVICE to false, Dictation.Engine.FREE), listOf(engines[0], engines[1].first))
+        assertFalse(dictation.serviceWithoutPack(Locale.GERMANY))
+    }
+
+    @Test
+    fun `no language pack and no free one - the speech service goes on, announced before it listens`() {
+        addService()
+        pack("de").deleteRecursively()
+        assertTrue(dictation.serviceWithoutPack(Locale.GERMANY))
+        val first = startWithoutPack()
+        assertNotSame(first, ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        assertNotNull("listening", round())
+        assertEquals(listOf(Dictation.Engine.ON_DEVICE to false, Dictation.Engine.SERVICE to false), engines)
+        assertEquals(emptyList<String>(), free.calls)
+    }
+
+    @Test
+    fun `no language pack - an English free pack does not replace the service for another language`() {
+        addService()
+        installPack(pack("en"))
+        val first = startWithoutPack(Locale.FRANCE)
+        assertNotSame(first, ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        assertEquals(emptyList<String>(), free.calls)
+        // Imported for French: that one.
+        dictation.stop()
+        installPack(pack("fr"))
+        assertEquals(pack("fr"), dictation.freePack(Locale.FRANCE))
+        startWithoutPack(Locale.FRANCE)
+        assertEquals("start", free.calls.last())
+    }
+
+    @Test
+    fun `no language pack - without a speech service the English pack still takes over`() {
+        installPack(pack("en"))
+        startWithoutPack(Locale.FRANCE)
+        assertEquals(listOf("start"), free.calls)
+    }
+
+    @Test
+    fun `offline never uses the speech service`() {
+        addService()
+        dictation.fallbackToService = false
+        pack("de").deleteRecursively()
+        val first = startWithoutPack()
+        assertSame(first, ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        assertEquals("ERROR_LANGUAGE_PACK", events.last())
+        assertEquals(listOf(Dictation.Engine.ON_DEVICE), engines.map { it.first })
     }
 
     // endregion

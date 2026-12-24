@@ -30,7 +30,8 @@ The app needs no permissions apart from vibration, NFC, network (only to downloa
 of the free offline dictation on request, see below) and – asked on first use – the camera (camera
 scan on devices without a scan engine) and the microphone (dictation, `typing.voice`). To grant them ahead of time, use your EMM's permission policy (or
 `adb shell pm grant de.ictbaden.industrialkeyboard android.permission.CAMERA` / `android.permission.RECORD_AUDIO`).
-To forbid dictation, set `typing.voice: "off"`. For devices that must never connect: set
+To forbid dictation, set `typing.voice: "off"`; to keep it off the device's speech service, which may
+work online, `"offline"` or `"free"`. For devices that must never connect: set
 `typing.voiceModelDownload: false` (MDM key `voice_model_download`) and provide the language pack
 yourself – unpacked into `Android/data/de.ictbaden.industrialkeyboard/files/voice-models/de/`
 ([details](configuration.md#free-offline-dictation)) – or block the app in the firewall; nothing

@@ -521,12 +521,14 @@
     <string name="dictation_speak">Speak now</string>
     <string name="dictation_processing">Recognising …</string>
     <string name="dictation_paused">Paused – tap the microphone</string>
+    <string name="dictation_service_note">The device\'s speech service (may work online)</string>
     <string name="dictation_error_network">Speech recognition needs a connection that is not available.</string>
     <string name="dictation_error_unavailable">Speech recognition is not available for this language.</string>
     <string name="dictation_error_no_match">Not understood – tap the microphone and speak again.</string>
     <string name="mic_permission_granted">Microphone allowed. Tap the microphone again.</string>
     <string name="mic_permission_denied">Without microphone permission the keyboard cannot take dictation.</string>
     <string name="voice_engine_on_device">Used here: recognition on the device</string>
+    <string name="voice_engine_on_device_or_service">Used here: recognition on the device; without its language pack the device\'s speech service (may work online)</string>
     <string name="voice_engine_service">Used here: the device\'s speech service (may work online)</string>
     <string name="voice_engine_none">Not available on this device</string>
     <string name="dictation_error_language_pack">The language pack for on-device recognition is being downloaded. Try again in a few minutes, or set dictation to "Automatic".</string>

@@ -86,7 +86,6 @@ import de.ictbaden.industrialkeyboard.ui.KeyboardView
 import de.ictbaden.industrialkeyboard.ui.Palette
 import de.ictbaden.industrialkeyboard.ui.ShiftState
 import de.ictbaden.industrialkeyboard.voice.ModelException
-import de.ictbaden.industrialkeyboard.voice.VoiceModel
 import de.ictbaden.industrialkeyboard.voice.VoiceModelCatalog
 import de.ictbaden.industrialkeyboard.voice.VoiceModels
 import java.util.Locale
@@ -544,14 +543,7 @@ class SettingsActivity : AppCompatActivity() {
                     ui.row(
                         R.drawable.ic_mic,
                         getString(R.string.voice_input),
-                        getString(
-                            when (DictationController(this, NoDictation).engineFor(c.typing.voice, Alphabet.keyboardLocale(), c.typing.voiceModelDownload)) {
-                                Dictation.Engine.ON_DEVICE -> R.string.voice_engine_on_device
-                                Dictation.Engine.SERVICE -> R.string.voice_engine_service
-                                Dictation.Engine.FREE -> R.string.voice_engine_free
-                                Dictation.Engine.NONE -> R.string.voice_engine_none
-                            },
-                        ),
+                        getString(voiceEngineText(c)),
                         onClick = null,
                     ),
                 ) + voiceModelRows(c) + listOf(
@@ -769,14 +761,29 @@ class SettingsActivity : AppCompatActivity() {
         applySearch()
     }
 
-    /** Snippets: the switches and the administrator's list (users edit their own from the keyboard or the setup screen). */
-    /** One row per language pack of the free dictation, plus import; not with `typing.voice: off`. */
+    /** What dictation uses on this device – and whether it may work online. */
+    private fun voiceEngineText(c: KeyboardConfig): Int {
+        val dictation = DictationController(this, NoDictation)
+        val locale = Alphabet.keyboardLocale()
+        return when (dictation.engineFor(c.typing.voice, locale, c.typing.voiceModelDownload)) {
+            Dictation.Engine.ON_DEVICE ->
+                if (c.typing.voice == VoiceInput.AUTO && dictation.serviceWithoutPack(locale)) R.string.voice_engine_on_device_or_service else R.string.voice_engine_on_device
+            Dictation.Engine.SERVICE -> R.string.voice_engine_service
+            Dictation.Engine.FREE -> R.string.voice_engine_free
+            Dictation.Engine.NONE -> R.string.voice_engine_none
+        }
+    }
+
+    /**
+     * One row per language pack of the free dictation – the ones to download, then every other one that
+     * was imported or provided –, plus import; not with `typing.voice: off`.
+     */
     private fun voiceModelRows(c: KeyboardConfig): List<View> {
         voiceModelRows.clear()
         if (c.typing.voice == VoiceInput.OFF) return emptyList()
-        val rows = VoiceModelCatalog.ALL.map { model ->
-            ui.row(R.drawable.ic_mic, getString(R.string.voice_model_title, languageOf(model)), voiceModelSummary(model, c)) { voiceModelTapped(model) }
-                .also { row -> subtitleOf(row)?.let { voiceModelRows[model.language] = it } }
+        val rows = (VoiceModelCatalog.ALL.map { it.language } + voiceModels.languages()).distinct().map { language ->
+            ui.row(R.drawable.ic_mic, getString(R.string.voice_model_title, packLanguage(language)), voiceModelSummary(language, c)) { voiceModelTapped(language) }
+                .also { row -> subtitleOf(row)?.let { voiceModelRows[language] = it } }
                 .apply { setTag(R.id.settings_search_keywords, "Vosk Sprachpaket language pack offline Diktat dictation") }
         }
         val folder = voiceModels.managedDir?.path?.substringAfter("/Android/", "")?.let { "Android/$it" }
@@ -793,24 +800,26 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun subtitleOf(row: View): TextView? = ((row as? ViewGroup)?.getChildAt(1) as? ViewGroup)?.getChildAt(1) as? TextView
 
-    private fun languageOf(model: VoiceModel): String {
+    /** Name of the language of a pack: "German", "French" … */
+    private fun packLanguage(language: String): String {
         val ui = resources.configuration.locales[0]
-        return Locale.forLanguageTag(model.language).getDisplayLanguage(ui).replaceFirstChar { it.titlecase(ui) }
+        return Locale.forLanguageTag(language).getDisplayLanguage(ui).replaceFirstChar { it.titlecase(ui) }
     }
 
-    private fun voiceModelSummary(model: VoiceModel, c: KeyboardConfig): String {
+    private fun voiceModelSummary(language: String, c: KeyboardConfig): String {
         val job = voiceModels.job
-        if (job is VoiceModels.Job.Running && (job.language == model.language || job.language == null)) {
+        if (job is VoiceModels.Job.Running && (job.language == language || job.language == null)) {
             return if (job.percent in 0..99) getString(R.string.voice_model_running, job.percent) else getString(R.string.voice_model_running_unknown)
         }
-        if (job is VoiceModels.Job.Failed && job.language == model.language && voiceModels.installed(model.language) == null) {
+        if (job is VoiceModels.Job.Failed && job.language == language && voiceModels.installed(language) == null) {
             return voiceModelError(job.reason)
         }
-        val size = { android.text.format.Formatter.formatShortFileSize(this, voiceModels.sizeOf(model.language)) }
+        val size = { android.text.format.Formatter.formatShortFileSize(this, voiceModels.sizeOf(language)) }
+        val download = VoiceModelCatalog.forLanguage(language).takeIf { c.typing.voiceModelDownload }
         return when {
-            voiceModels.isManaged(model.language) -> getString(R.string.voice_model_managed, size())
-            voiceModels.installed(model.language) != null -> getString(R.string.voice_model_installed, size())
-            c.typing.voiceModelDownload -> getString(R.string.voice_model_not_installed, model.megabytes)
+            voiceModels.isManaged(language) -> getString(R.string.voice_model_managed, size())
+            voiceModels.installed(language) != null -> getString(R.string.voice_model_installed, size())
+            download != null -> getString(R.string.voice_model_not_installed, download.megabytes)
             else -> getString(R.string.voice_model_not_installed_no_download)
         }
     }
@@ -822,24 +831,25 @@ class SettingsActivity : AppCompatActivity() {
         ModelException.Reason.STORAGE, ModelException.Reason.CANCELLED -> dialogs.withCode(getString(R.string.voice_model_error_storage), ErrorCodes.VOICE_MODEL_STORAGE)
     }
 
-    private fun voiceModelTapped(model: VoiceModel) {
+    private fun voiceModelTapped(language: String) {
         val c = store.config
+        val model = VoiceModelCatalog.forLanguage(language)
         when {
             voiceModels.busy -> voiceModels.cancel()
-            voiceModels.isManaged(model.language) -> Unit
-            voiceModels.installed(model.language) != null -> dialogs.confirm(
+            voiceModels.isManaged(language) -> Unit
+            voiceModels.installed(language) != null -> dialogs.confirm(
                 getString(R.string.voice_model_delete_title),
-                getString(R.string.voice_model_delete_message, languageOf(model), android.text.format.Formatter.formatShortFileSize(this, voiceModels.sizeOf(model.language))),
+                getString(R.string.voice_model_delete_message, packLanguage(language), android.text.format.Formatter.formatShortFileSize(this, voiceModels.sizeOf(language))),
                 getString(R.string.button_delete_pack),
             ) {
-                voiceModels.delete(model.language)
+                voiceModels.delete(language)
                 render()
             }
-            c.typing.voiceModelDownload -> {
+            model != null && c.typing.voiceModelDownload -> {
                 val url = VoiceModelCatalog.url(model, c.typing.voiceModelUrl)
                 val host = runCatching { java.net.URI(url).host }.getOrNull() ?: url
                 val message = listOfNotNull(
-                    getString(R.string.voice_model_download_message, languageOf(model), model.megabytes, host),
+                    getString(R.string.voice_model_download_message, packLanguage(language), model.megabytes, host),
                     if (voiceModels.metered()) getString(R.string.voice_model_download_metered, model.megabytes) else null,
                 ).joinToString("\n\n")
                 dialogs.confirm(getString(R.string.voice_model_download_title), message, getString(R.string.button_download)) {
@@ -855,20 +865,23 @@ class SettingsActivity : AppCompatActivity() {
         when (job) {
             is VoiceModels.Job.Running -> {
                 val c = store.config
-                VoiceModelCatalog.ALL.forEach { model -> voiceModelRows[model.language]?.text = voiceModelSummary(model, c) }
+                voiceModelRows.forEach { (language, summary) -> summary.text = voiceModelSummary(language, c) }
             }
             is VoiceModels.Job.Done -> {
-                VoiceModelCatalog.forLanguage(job.language)?.let { dialogs.toast(getString(R.string.voice_model_imported, languageOf(it))) }
+                if (job.language.isNotEmpty()) dialogs.toast(getString(R.string.voice_model_imported, packLanguage(job.language)))
                 render()
             }
             is VoiceModels.Job.Failed -> {
-                if (job.language == null) dialogs.toast(voiceModelError(job.reason))
                 render()
+                // The row of the language says it only while there is no pack yet.
+                val language = job.language
+                if (language == null || language !in voiceModelRows || voiceModels.installed(language) != null) dialogs.toast(voiceModelError(job.reason))
             }
             VoiceModels.Job.Idle -> render()
         }
     }
 
+    /** Snippets: the switches and the administrator's list (users edit their own from the keyboard or the setup screen). */
     private fun renderSnippets(c: KeyboardConfig) {
         fun set(transform: (SnippetSettings) -> SnippetSettings) = update { it.copy(snippets = transform(it.snippets)) }
         val s = c.snippets
@@ -1366,6 +1379,7 @@ class SettingsActivity : AppCompatActivity() {
 
 /** Only to ask which dictation engine the device offers (settings summary). */
 private object NoDictation : DictationController.Listener {
+    override fun onEngine(engine: Dictation.Engine) = Unit
     override fun onDictationState(state: DictationController.State) = Unit
     override fun onPartial(text: String) = Unit
     override fun onFinal(text: String) = Unit

@@ -52,7 +52,8 @@ own keyboards) and its state.
 - **Scan tab:** the scan pad says its title and hint ("Tap to scan. Hold for continuous scan ·
   DataWedge"). A double tap scans once or opens the camera; double-tap and hold scans for as long as
   the finger stays down. "Scanning …" is announced (live region).
-- **Dictation:** the microphone says "Pause dictation" or "Continue dictation". TalkBack's own
+- **Dictation:** the microphone says "Pause dictation" or "Continue dictation", and whether the
+  device's speech service listens, which may work online. TalkBack's own
   speech can be picked up by the microphone, so the keyboard announces nothing while it listens;
   the panel title is spoken once when it opens. Headphones help.
 

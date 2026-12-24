@@ -1,11 +1,15 @@
 package de.ictbaden.industrialkeyboard.ime
 
+import android.speech.SpeechRecognizer
 import androidx.core.view.isVisible
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.ictbaden.industrialkeyboard.R
+import de.ictbaden.industrialkeyboard.voice.VoiceModels
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -25,6 +29,7 @@ class KeyboardServiceDictationTest {
     @Before
     fun setUp() {
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        VoiceModels.reset()
         keyboard.start()
         keyboard.dictate()
     }
@@ -106,6 +111,32 @@ class KeyboardServiceDictationTest {
         keyboard.after(Dictation.SILENCE_TIMEOUT_MS + 2_500)
         assertFalse(panel.listening)
         assertEquals(string(R.string.dictation_paused), panel.status)
+    }
+
+    @Test
+    fun `the panel says when the speech service of the device listens, which may work online`() {
+        assertNull("on the device", panel.note)
+        keyboard.addSpeechService()
+        shadowOf(keyboard.recognizer).triggerOnError(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
+        keyboard.idle()
+        assertEquals(string(R.string.dictation_service_note), panel.note)
+        val service = keyboard.recognizer
+        keyboard.ready()
+        assertEquals(string(R.string.dictation_speak), panel.status)
+        // Paused and continued: still the service, and still said.
+        panel.onMic?.invoke()
+        keyboard.result("eins")
+        assertEquals(string(R.string.dictation_service_note), panel.note)
+        panel.onMic?.invoke()
+        keyboard.idle()
+        assertSame(service, keyboard.recognizer)
+        assertEquals(string(R.string.dictation_service_note), panel.note)
+        // The next field asks again what the device offers.
+        panel.onKeyboard?.invoke()
+        assertNull(panel.note)
+        keyboard.focus()
+        keyboard.dictate()
+        assertNull(panel.note)
     }
 
     @Test

@@ -3,7 +3,10 @@ package de.ictbaden.industrialkeyboard.ime
 import android.Manifest
 import android.app.Application
 import android.app.Dialog
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.os.Binder
@@ -11,6 +14,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.speech.RecognitionService
 import android.speech.SpeechRecognizer
 import android.text.Editable
 import android.text.InputType
@@ -163,6 +167,17 @@ class KeyboardHarness {
     fun after(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
     // region dictation
+
+    /** The device has a speech service of its own, which may work online. */
+    fun addSpeechService() = shadowOf(app.packageManager).addResolveInfoForIntent(
+        Intent(RecognitionService.SERVICE_INTERFACE),
+        ResolveInfo().apply {
+            serviceInfo = ServiceInfo().apply {
+                packageName = "com.example.speech"
+                name = "Service"
+            }
+        },
+    )
 
     /** Taps the microphone; the recognizer of the device is ready for speech afterwards. */
     fun dictate() {

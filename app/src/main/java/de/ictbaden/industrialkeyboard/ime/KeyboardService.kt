@@ -532,6 +532,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         panel.onKeyboard = { closeVoice() }
         panel.onBackspace = { voiceBackspace() }
         panel.action = null
+        panel.note = null
         panel.progress = -1f
         panel.status = voiceText(R.string.dictation_speak)
         panel.listening = true
@@ -553,6 +554,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         root?.voicePanel?.apply {
             action = null
             onAction = null
+            note = null
             progress = -1f
             visibility = View.GONE
         }
@@ -665,6 +667,12 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     }
 
     private val dictationListener = object : DictationController.Listener {
+        override fun onEngine(engine: Dictation.Engine) {
+            // A tap on the microphone goes on with this one, not again with one that lacks its language pack.
+            voiceEngine = engine
+            root?.voicePanel?.note = if (engine == Dictation.Engine.SERVICE) voiceText(R.string.dictation_service_note) else null
+        }
+
         override fun onDictationState(state: DictationController.State) {
             val panel = root?.voicePanel ?: return
             if (state == DictationController.State.NEEDS_MODEL) {

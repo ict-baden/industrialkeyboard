@@ -31,6 +31,8 @@ class DictationController(
 ) {
 
     interface Listener {
+        /** [engine] listens from now on; called before it does. It changes when the first choice lacks its language pack. */
+        fun onEngine(engine: Dictation.Engine)
         fun onDictationState(state: State)
         fun onPartial(text: String)
         fun onFinal(text: String)
@@ -154,6 +156,7 @@ class DictationController(
         this.engine = engine
         this.locale = locale
         isActive = true
+        listener.onEngine(engine)
         restartSilenceTimeout()
         listen()
     }
@@ -237,6 +240,7 @@ class DictationController(
         pausing = false
         engine = Dictation.Engine.FREE
         this.locale = locale
+        listener.onEngine(Dictation.Engine.FREE)
         val pack = freePack(locale) ?: run {
             isActive = false
             listener.onDictationState(State.NEEDS_MODEL)
@@ -388,29 +392,32 @@ class DictationController(
     }
 
     /**
-     * The on-device recogniser has no language pack for [locale] (seen on a Pixel 9 Pro for German):
-     * ask Android to download it, and with `auto` continue right away with the device's speech
-     * service – like Gboard, which does not make the user wait.
+     * The on-device recogniser has no language pack for [locale] (seen on a Pixel 9 Pro for German).
+     * The free model goes on if it speaks the keyboard language: nothing leaves the device then. With
+     * `auto` otherwise the device's speech service right away, like Gboard, which does not make the
+     * user wait – it may work online, so the panel says so. With `offline`: ask Android to download
+     * the pack.
      */
     private fun languagePackMissing() {
-        val service = runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false)
-        // Without the speech service (or with `offline`): the free model, if its pack is there (issue #24).
-        if (!(fallbackToService && service) && freePack(locale) != null) {
+        val service = fallbackToService && serviceWithoutPack(locale)
+        // Without the speech service also the English pack for another language (issue #24).
+        if (!service && freePack(locale) != null) {
             Log.i(TAG, "No on-device language pack for ${locale.toLanguageTag()}: using the free model")
             if (isActive) startFree(locale) else release()
             return
         }
         // Only for "on the device only": the download opens a system dialog over the app, which would
         // interrupt dictation that can go on with the speech service anyway (seen on a Pixel 9 Pro).
-        if (!(fallbackToService && service) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (!service && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             runCatching { recognizer?.triggerModelDownload(recognizeIntent()) }.onFailure { Log.w(TAG, "Language pack download not possible", it) }
         }
-        if (fallbackToService && service) {
+        if (service) {
             Log.i(TAG, "No on-device language pack for ${locale.toLanguageTag()}: using the speech service")
             release()
             recognizer = create(Dictation.Engine.SERVICE)?.also { it.setRecognitionListener(callbacks) }
             engine = Dictation.Engine.SERVICE
             if (recognizer != null && isActive) {
+                listener.onEngine(engine)
                 listen()
                 return
             }

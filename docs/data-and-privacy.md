@@ -80,8 +80,8 @@ ICT Baden processes none of it.
 **Dictation:** the microphone records only while the dictation panel is open. Where the audio goes depends on [`typing.voice`](configuration.md#typing) and the device (the smart switch, [details](configuration.md#free-offline-dictation)):
 
 - **Android's on-device recognition** (Android 12+, e.g. Pixel phones): processed on the device, nothing leaves it.
-- **The device's speech service** (e.g. Google), only with `"auto"` on devices that have one but no on-device recognition: it may process the audio online under its own privacy terms. Industrial Keyboard hands the audio to Android and neither stores nor sends it itself.
-- **The free offline model** (Vosk, inside the app), with `"free"`, and with `"auto"` or `"offline"` on devices without a suitable recognizer: the keyboard records 16 kHz audio itself and recognises it on the device, block by block in memory. Audio is never written to storage and never sent; only the recognised words are typed into the field.
+- **The device's speech service** (e.g. Google), only with `"auto"`: on devices that have one but no on-device recognition, and where the on-device recognition has no language pack for the keyboard language and no free pack in that language is installed. It may process the audio online under its own privacy terms; the panel then shows *The device's speech service (may work online)* before and while it listens. Industrial Keyboard leaves recording and recognition to that service and neither stores nor sends the audio itself.
+- **The free offline model** (Vosk, inside the app), with `"free"`, and with `"auto"` or `"offline"` on devices without a suitable recognizer or without its language pack: the keyboard records 16 kHz audio itself and recognises it on the device, block by block in memory. Audio is never written to storage and never sent; only the recognised words are typed into the field.
 
 `"free"` never uses a recognizer of the device or Google; `"offline"` never uses the online speech service; `"off"` removes the microphone (MDM key `voice`). The microphone permission is asked the first time 🎤 is tapped.
 

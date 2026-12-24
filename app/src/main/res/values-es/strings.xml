@@ -455,12 +455,14 @@
     <string name="dictation_speak">Hable ahora</string>
     <string name="dictation_processing">Reconociendo…</string>
     <string name="dictation_paused">En pausa: toque el micrófono</string>
+    <string name="dictation_service_note">Servicio de voz del dispositivo (puede ser en línea)</string>
     <string name="dictation_error_network">El reconocimiento de voz necesita una conexión que no está disponible.</string>
     <string name="dictation_error_unavailable">No hay reconocimiento de voz para este idioma.</string>
     <string name="dictation_error_no_match">No se entendió: toque el micrófono y hable de nuevo.</string>
     <string name="mic_permission_granted">Micrófono permitido. Toque de nuevo el micrófono.</string>
     <string name="mic_permission_denied">Sin permiso de micrófono, el teclado no puede tomar dictado.</string>
     <string name="voice_engine_on_device">Aquí: reconocimiento en el dispositivo</string>
+    <string name="voice_engine_on_device_or_service">Aquí: reconocimiento en el dispositivo; si falta su paquete de idioma, el servicio de voz del dispositivo (puede ser en línea)</string>
     <string name="voice_engine_service">Aquí: servicio de voz del dispositivo (puede ser en línea)</string>
     <string name="voice_engine_none">No disponible en este dispositivo</string>
     <string name="dictation_error_language_pack">Se está descargando el paquete de idioma para el reconocimiento en el dispositivo. Inténtelo de nuevo en unos minutos o ponga el dictado en «Automático».</string>

@@ -453,12 +453,14 @@
     <string name="dictation_speak">请说话</string>
     <string name="dictation_processing">正在识别…</string>
     <string name="dictation_paused">已暂停 – 点按麦克风</string>
+    <string name="dictation_service_note">设备的语音服务（可能联网）</string>
     <string name="dictation_error_network">语音识别需要网络连接，但当前不可用。</string>
     <string name="dictation_error_unavailable">此语言没有可用的语音识别。</string>
     <string name="dictation_error_no_match">未能识别 – 点按麦克风后再说一次。</string>
     <string name="mic_permission_granted">已允许使用麦克风。请再次点按麦克风。</string>
     <string name="mic_permission_denied">没有麦克风权限，键盘无法听写。</string>
     <string name="voice_engine_on_device">此处：设备上识别</string>
+    <string name="voice_engine_on_device_or_service">此处：设备上识别；缺少语言包时使用设备的语音服务（可能联网）</string>
     <string name="voice_engine_service">此处：设备的语音服务（可能联网）</string>
     <string name="voice_engine_none">此设备不可用</string>
     <string name="dictation_error_language_pack">正在下载设备端识别所需的语言包。请几分钟后重试，或将听写设置为“自动”。</string>

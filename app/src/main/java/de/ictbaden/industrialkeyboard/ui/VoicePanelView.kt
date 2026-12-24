@@ -66,6 +66,15 @@ class VoicePanelView(context: Context) : View(context) {
             invalidate()
         }
 
+    /** Small line under the status that stays while it is set ("The device's speech service …"); `null` = none. */
+    var note: String? = null
+        set(value) {
+            val changed = field != value
+            field = value
+            invalidate()
+            if (changed) a11y.invalidateRoot()
+        }
+
     /** Button under the status ("Download language pack (46 MB)", "Cancel"); `null` = none. */
     var action: String? = null
         set(value) {
@@ -96,10 +105,14 @@ class VoicePanelView(context: Context) : View(context) {
     private val actionButton = RectF()
     private val ring = RectF()
     private val paragraph = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    private val noteText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val actionText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private var statusCache: StaticLayout? = null
     private var statusKey: List<Any>? = null
     private var pressed: RectF? = null
+
+    /** Small microphone further up: room for a button, a note or a message of several lines below it. */
+    private var compact = false
 
     /** Screen-reader nodes: microphone (pause/continue), ⌨ and ⌫. No status announcements: TalkBack would be dictated. */
     private val a11y = VoiceAccessibility()
@@ -118,11 +131,18 @@ class VoicePanelView(context: Context) : View(context) {
     private fun layoutButtons() {
         val w = width.toFloat()
         val h = height.toFloat()
-        // With a button the microphone moves up and gets smaller, so status and button fit.
+        // Capped by the height: large system fonts must not push the line into the buttons.
+        text.textSize = min(sp(16f), h * 0.1f)
         val withAction = action != null
-        val radius = minOf(w, h) * if (withAction) 0.12f else 0.17f
+        // Errors with their code are longer than the line under the large microphone.
+        val small = withAction || note != null || text.measureText(status) > w - dp(32f)
+        if (small != compact) {
+            compact = small
+            a11y.invalidateRoot()
+        }
+        val radius = minOf(w, h) * if (small) 0.12f else 0.17f
         val cx = w / 2
-        val cy = h * if (withAction) 0.22f else 0.42f
+        val cy = h * if (small) 0.22f else 0.42f
         micCircle.set(cx - radius, cy - radius, cx + radius, cy + radius)
         val size = dp(52f)
         val bottom = h - dp(10f)
@@ -178,18 +198,25 @@ class VoicePanelView(context: Context) : View(context) {
         }
 
         text.color = palette.keyText
-        // Capped by the height: large system fonts must not push the line into the buttons.
-        text.textSize = min(sp(16f), h * 0.1f)
-        val top = cy + radius + dp(if (progress >= 0f) 22f else 14f)
-        if (action == null) {
-            val shown = TextUtils.ellipsize(status, text, w - dp(32f), TextUtils.TruncateAt.END).toString()
-            canvas.drawText(shown, cx, cy + radius + dp(34f), text)
+        val top = cy + radius + dp(if (progress >= 0f || note != null) 22f else 14f)
+        if (!compact) {
+            canvas.drawText(status, cx, cy + radius + dp(34f), text)
         } else {
-            // Longer messages (missing language pack, errors): up to three lines above the button.
+            // Longer messages (missing language pack, errors): as many lines as fit above the buttons.
             val width = (w - dp(32f)).toInt().coerceAtLeast(1)
-            val maxHeight = (actionButton.top - dp(8f) - top).coerceAtLeast(0f)
-            val lines = ((maxHeight / (text.fontSpacing)).toInt()).coerceIn(1, 3)
-            canvas.withTranslation(dp(16f), top) { statusLayout(width, lines).draw(this) }
+            noteText.color = ColorUtils.setAlphaComponent(palette.keyText, 200)
+            noteText.textSize = text.textSize * 0.85f
+            val noteHeight = if (note != null) noteText.fontSpacing else 0f
+            val maxHeight = (keyboardButton.top - dp(8f) - top - noteHeight).coerceAtLeast(0f)
+            val lines = ((maxHeight / (text.fontSpacing)).toInt()).coerceIn(1, 4)
+            val layout = statusLayout(width, lines)
+            canvas.withTranslation(dp(16f), top) { layout.draw(this) }
+            note?.let {
+                val shown = TextUtils.ellipsize(it, noteText, width.toFloat(), TextUtils.TruncateAt.END).toString()
+                canvas.drawText(shown, cx, top + layout.height - noteText.ascent(), noteText)
+            }
+        }
+        if (action != null) {
             fill.color = if (pressed === actionButton) ColorUtils.compositeColors(palette.pressed, palette.accent) else palette.accent
             canvas.drawRoundRect(actionButton, actionButton.height() / 2, actionButton.height() / 2, fill)
             val label = actionText.apply {
@@ -292,13 +319,15 @@ class VoicePanelView(context: Context) : View(context) {
                 // The status explains the button (e.g. which language pack is missing).
                 "${action.orEmpty()}. $status"
             } else {
-                res.getString(
+                val name = res.getString(
                     when (virtualViewId) {
                         MIC -> if (listening) R.string.a11y_voice_pause else R.string.a11y_voice_resume
                         KEYBOARD -> R.string.emoji_back
                         else -> R.string.a11y_backspace
                     },
                 )
+                // Where the voice goes, with the button that sends it there.
+                note?.takeIf { virtualViewId == MIC }?.let { "$name. $it" } ?: name
             }
             val bounds = Rect()
             buttonRect(virtualViewId)?.roundOut(bounds)
