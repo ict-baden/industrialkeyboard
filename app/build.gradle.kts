@@ -147,13 +147,13 @@ dependencies {
 
     constraints {
         // Comes with the emoji panel, which asks for 32.0.1.
-        implementation("com.google.guava:guava:33.7.2-android")
+        implementation("com.google.guava:guava:33.8.0-android")
     }
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20260814")
-    testImplementation("org.robolectric:robolectric:4.17")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.76.0")
+    testImplementation("org.json:json:20261213")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.82.0")
     testImplementation("androidx.test:core-ktx:1.7.0")
     testImplementation("androidx.test.ext:junit-ktx:1.3.0")
 }
