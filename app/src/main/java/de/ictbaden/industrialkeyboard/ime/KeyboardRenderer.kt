@@ -10,9 +10,11 @@ import de.ictbaden.industrialkeyboard.config.Navigation
 import de.ictbaden.industrialkeyboard.config.Snippets
 import de.ictbaden.industrialkeyboard.config.Tabs
 import de.ictbaden.industrialkeyboard.config.TopBar
+import de.ictbaden.industrialkeyboard.layout.AlphaVariant
 import de.ictbaden.industrialkeyboard.layout.KeyboardLayout
 import de.ictbaden.industrialkeyboard.layout.Layouts
 import de.ictbaden.industrialkeyboard.layout.ModifierKey
+import de.ictbaden.industrialkeyboard.layout.NumericVariant
 import de.ictbaden.industrialkeyboard.layout.TextEditState
 import de.ictbaden.industrialkeyboard.ui.ClipItem
 import de.ictbaden.industrialkeyboard.ui.Palette
@@ -98,29 +100,37 @@ object KeyboardRenderer {
     /** Gboard's toolbar instead of the tabs (`layout.topBar: toolbar`, only with tab navigation). */
     fun toolbar(config: KeyboardConfig) = config.layout.topBar == TopBar.TOOLBAR && config.layout.navigation == Navigation.TABS
 
-    /** ⊞ features, clipboard, settings, then Fn, scan, snippets and custom layouts as far as switched on. */
-    fun toolbarTabs(config: KeyboardConfig, scanAvailable: Boolean, passwordField: Boolean = false): List<TabBarView.Tab> = buildList {
+    /**
+     * ⊞ features, clipboard, settings, then Fn, scan, snippets and custom layouts as far as switched
+     * on. On any [page] but the letters ABC takes the place of the settings (still in ⊞ and on a long
+     * press of ⌄): the way back would otherwise only be a second tap on Fn or scan.
+     */
+    fun toolbarTabs(config: KeyboardConfig, scanAvailable: Boolean, passwordField: Boolean = false, page: Page = LETTERS): List<TabBarView.Tab> = buildList {
         add(TabBarView.Tab(Tabs.TOOL_MENU, null, R.drawable.kb_apps))
         add(TabBarView.Tab(Tabs.TOOL_CLIPBOARD, null, R.drawable.kb_clipboard))
-        add(TabBarView.Tab(Tabs.TOOL_SETTINGS, null, R.drawable.kb_settings))
+        add(if (wayBack(config, scanAvailable, page)) ABC_TAB else TabBarView.Tab(Tabs.TOOL_SETTINGS, null, R.drawable.kb_settings))
         if (config.tabs.function) add(TabBarView.Tab(Tabs.FUNCTION, "Fn"))
         if (config.tabs.scan && scanAvailable) add(TabBarView.Tab(Tabs.SCAN, null, R.drawable.kb_scan))
         if (snippetsButton(config, passwordField)) add(SNIPPETS_TAB)
         config.customLayouts.forEach { add(TabBarView.Tab(it.id, it.label)) }
     }
 
+    /** Not over a PIN field, which takes no letters, and not without letters (`tabs.alpha: false`). */
+    private fun wayBack(config: KeyboardConfig, scanAvailable: Boolean, page: Page) =
+        page !is Page.Alpha && page != Page.Numeric(NumericVariant.PIN) && Tabs.ALPHA in FieldPolicy.tabs(config, scanAvailable)
+
     /**
      * The tab bar: the toolbar, or the tabs plus the snippets button as the last tab. Not part of
      * [FieldPolicy.tabs], so it is never a start page, `tabs.preferred` or `{SHOW:…}` target; `null`
      * (no bar) with `navigation: keys`, also with the snippets button.
      */
-    fun tabs(config: KeyboardConfig, scanAvailable: Boolean, passwordField: Boolean = false): List<TabBarView.Tab>? =
+    fun tabs(config: KeyboardConfig, scanAvailable: Boolean, passwordField: Boolean = false, page: Page = LETTERS): List<TabBarView.Tab>? =
         if (toolbar(config)) {
-            toolbarTabs(config, scanAvailable, passwordField)
+            toolbarTabs(config, scanAvailable, passwordField, page)
         } else {
             FieldPolicy.tabs(config, scanAvailable).takeIf { it.isNotEmpty() }?.map { id ->
                 when (id) {
-                    Tabs.ALPHA -> TabBarView.Tab(id, "ABC")
+                    Tabs.ALPHA -> ABC_TAB
                     Tabs.NUMERIC -> TabBarView.Tab(id, "123")
                     Tabs.SYMBOLS -> TabBarView.Tab(id, "#+=")
                     Tabs.FUNCTION -> TabBarView.Tab(id, "Fn")
@@ -130,6 +140,8 @@ object KeyboardRenderer {
             }?.let { tabs -> if (snippetsButton(config, passwordField)) tabs + SNIPPETS_TAB else tabs }
         }
 
+    private val LETTERS = Page.Alpha(AlphaVariant.TEXT)
+    private val ABC_TAB = TabBarView.Tab(Tabs.ALPHA, "ABC")
     private val SNIPPETS_TAB = TabBarView.Tab(Tabs.TOOL_SNIPPETS, null, R.drawable.kb_snippets)
 
     /** `snippets.button`, never over a password field, and only with something to show. */
@@ -202,7 +214,7 @@ object KeyboardRenderer {
         val keys = if (scannerName == null && config.scanner.scanKey) config.copy(scanner = config.scanner.copy(scanKey = false)) else config
         return RenderState(
             palette = Palette.resolve(context, appearance),
-            tabs = tabs(config, scannerName != null, passwordField),
+            tabs = tabs(config, scannerName != null, passwordField, page),
             // The toolbar marks an open panel or a page it leads to; ABC needs no mark there.
             selectedTab = selectedTab(config, page, toolPanel),
             // The text editing panel takes the place of the keys, in the same height (heightRows stays).

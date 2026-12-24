@@ -1,11 +1,62 @@
 package de.ictbaden.industrialkeyboard.ime
 
+import de.ictbaden.industrialkeyboard.config.CustomKey
+import de.ictbaden.industrialkeyboard.config.CustomLayout
+import de.ictbaden.industrialkeyboard.config.KeyboardConfig
+import de.ictbaden.industrialkeyboard.config.LayoutSettings
+import de.ictbaden.industrialkeyboard.config.TabSettings
+import de.ictbaden.industrialkeyboard.config.Tabs
+import de.ictbaden.industrialkeyboard.config.TopBar
+import de.ictbaden.industrialkeyboard.layout.AlphaVariant
+import de.ictbaden.industrialkeyboard.layout.KeyOutput
+import de.ictbaden.industrialkeyboard.layout.NumericVariant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Key rows with large system fonts (`accessibility.followFontSize`). */
+/** Key rows with large system fonts (`accessibility.followFontSize`) and the way back to the letters. */
 class KeyboardRendererTest {
+
+    private val host = CustomLayout("host", "Host", listOf(listOf(CustomKey("OK"))))
+    private val letters = Page.Alpha(AlphaVariant.TEXT)
+    private val pin = Page.Numeric(NumericVariant.PIN)
+
+    /** Every page with its bar in every combination of bar, Fn tab and scan tab. */
+    private fun eachPage(check: (KeyboardConfig, Page, List<String>) -> Unit) {
+        val pages = NumericVariant.entries.map { Page.Numeric(it) } + listOf(Page.Symbols(1, AlphaVariant.TEXT), Page.Symbols(2, AlphaVariant.TEXT), Page.Function, Page.Scan, Page.Custom("host"))
+        for (bar in TopBar.entries) for (function in listOf(true, false)) for (scan in listOf(true, false)) {
+            val config = KeyboardConfig(layout = LayoutSettings(topBar = bar), tabs = TabSettings(function = function, scan = scan), customLayouts = listOf(host))
+            for (page in pages) check(config, page, KeyboardRenderer.tabs(config, scanAvailable = true, page = page)!!.map { it.id })
+        }
+    }
+
+    @Test
+    fun `every page but the PIN pad shows a way back to the letters`() = eachPage { config, page, bar ->
+        val keys = KeyboardRenderer.layoutFor(page, config)?.rows.orEmpty().flatMap { it.keys }.map { it.output }
+        val back = Tabs.ALPHA in bar || KeyOutput.ShowTab(Tabs.ALPHA) in keys
+        if (page != pin) assertTrue("$page with ${config.layout.topBar} and ${config.tabs}", back)
+    }
+
+    @Test
+    fun `in the toolbar ABC takes the place of the settings and moves no other button`() {
+        eachPage { config, page, bar ->
+            if (config.layout.topBar != TopBar.TOOLBAR) return@eachPage
+            val onLetters = KeyboardRenderer.tabs(config, scanAvailable = true, page = letters)!!.map { it.id }
+            assertEquals(2, onLetters.indexOf(Tabs.TOOL_SETTINGS))
+            assertFalse(Tabs.ALPHA in onLetters)
+            assertEquals("$page", if (page == pin) onLetters else onLetters.map { if (it == Tabs.TOOL_SETTINGS) Tabs.ALPHA else it }, bar)
+        }
+    }
+
+    @Test
+    fun `without letters the settings stay in the toolbar`() {
+        val config = KeyboardConfig(tabs = TabSettings(alpha = false))
+        assertFalse(Tabs.ALPHA in KeyboardRenderer.tabs(config, scanAvailable = true, page = Page.Function)!!.map { it.id })
+        // With every tab off the letters are what is left (FieldPolicy.tabs).
+        val none = KeyboardConfig(tabs = TabSettings(alpha = false, numeric = false, symbols = false, function = false, scan = false))
+        assertTrue(Tabs.ALPHA in KeyboardRenderer.tabs(none, scanAvailable = true, page = Page.Function)!!.map { it.id })
+    }
 
     @Test
     fun `the font factor follows the system font only when asked and stays between 1 and 1_3`() {
