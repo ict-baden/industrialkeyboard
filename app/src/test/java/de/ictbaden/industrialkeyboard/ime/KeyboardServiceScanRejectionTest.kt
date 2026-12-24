@@ -7,8 +7,6 @@ import android.text.InputType
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.ictbaden.industrialkeyboard.api.KeyboardBus
 import de.ictbaden.industrialkeyboard.config.Symbology
-import de.ictbaden.industrialkeyboard.scanner.AimGeometry
-import de.ictbaden.industrialkeyboard.scanner.CameraScanner
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -143,32 +141,23 @@ class KeyboardServiceScanRejectionTest {
         assertEquals("scanner.nfc.beep, not the key sound", listOf(ToneGenerator.TONE_PROP_NACK), tones)
     }
 
-    /** The camera reads [codes] in the middle of the picture, ten times a second for [ms]. */
-    private fun CameraScanner.sees(vararg codes: Pair<String, Symbology>, ms: Long) {
-        val corners = listOf(AimGeometry.Point(600f, 340f), AimGeometry.Point(680f, 340f), AimGeometry.Point(680f, 380f), AimGeometry.Point(600f, 380f))
-        repeat((ms / 100).toInt()) {
-            found(codes.map { (text, type) -> AimGeometry.Found(CameraScanner.Hit(text, type, type.key), corners) }, 1280f, 720f)
-            keyboard.after(100)
-        }
-    }
-
     @Test
     fun `the camera says once that the code under the aim is not allowed, and goes on`() {
         start(sound = false, camera = "\"aim\":\"anywhere\"")
         val camera = keyboard.openCamera()
         val hint = keyboard.root.camera.statusText
-        camera.sees("4711" to Symbology.CODE128, ms = 300)
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 300)
         assertEquals("only passing by", hint, keyboard.root.camera.statusText)
-        camera.sees("4711" to Symbology.CODE128, ms = 2_000)
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 2_000)
         assertEquals("Scan nicht zugelassen: Code 128 / GS1-128 (IK-0220)", keyboard.root.camera.statusText)
         assertEquals(listOf(ToneGenerator.TONE_PROP_NACK), tones)
         assertNull("in the picture, no toast", message)
         assertTrue(camera.isOpen)
-        camera.sees("4711" to Symbology.CODE128, ms = 5_000)
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 5_000)
         assertEquals("once while it stays there", 1, tones.size)
         assertEquals("the hint is back", hint, keyboard.root.camera.statusText)
 
-        camera.sees("4006381333931" to Symbology.EAN13, ms = 100)
+        keyboard.cameraSees("4006381333931" to Symbology.EAN13, ms = 100)
         assertEquals("4006381333931", keyboard.text)
         assertFalse("a single scan", camera.isOpen)
         assertEquals(listOf(ToneGenerator.TONE_PROP_NACK, ToneGenerator.TONE_PROP_BEEP), tones)
@@ -177,13 +166,28 @@ class KeyboardServiceScanRejectionTest {
     @Test
     fun `the camera counts a wrong length as not allowed, but not next to an allowed code`() {
         start(camera = "\"aim\":\"anywhere\",\"minLength\":13,\"continuous\":true")
-        val camera = keyboard.openCamera()
-        camera.sees("4711" to Symbology.CODE128, "4006381333931" to Symbology.EAN13, ms = 3_000)
+        keyboard.openCamera()
+        keyboard.cameraSees("4711" to Symbology.CODE128, "4006381333931" to Symbology.EAN13, ms = 3_000)
         assertEquals("4006381333931", keyboard.text)
         assertEquals(listOf(ToneGenerator.TONE_PROP_BEEP), tones)
-        camera.sees("40063813" to Symbology.EAN13, ms = 1_000)
+        keyboard.cameraSees("40063813" to Symbology.EAN13, ms = 1_000)
         assertEquals("Scan nicht zugelassen: EAN-13 (IK-0220)", keyboard.root.camera.statusText)
         assertEquals("4006381333931", keyboard.text)
+    }
+
+    @Test
+    fun `a code held since before the next field began is reported there`() {
+        start(sound = false, camera = "\"aim\":\"anywhere\",\"continuous\":true")
+        keyboard.openCamera()
+        val hint = keyboard.root.camera.statusText
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 400)
+        keyboard.blur()
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 400)
+        assertEquals("no field: nothing to report", hint, keyboard.root.camera.statusText)
+        keyboard.focus()
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 1_000)
+        assertEquals("Scan nicht zugelassen: Code 128 / GS1-128 (IK-0220)", keyboard.root.camera.statusText)
+        assertEquals(listOf(ToneGenerator.TONE_PROP_NACK), tones)
     }
 
     @Test
@@ -191,7 +195,7 @@ class KeyboardServiceScanRejectionTest {
         start(feedback = false, camera = "\"aim\":\"anywhere\"")
         val camera = keyboard.openCamera()
         val hint = keyboard.root.camera.statusText
-        camera.sees("4711" to Symbology.CODE128, ms = 2_000)
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 2_000)
         assertEquals(hint, keyboard.root.camera.statusText)
         assertEquals(emptyList<Int>(), tones)
         assertTrue(camera.isOpen)

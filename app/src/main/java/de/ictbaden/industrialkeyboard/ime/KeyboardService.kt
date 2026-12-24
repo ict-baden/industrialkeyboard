@@ -1926,8 +1926,11 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     }
 
     private fun onCameraScan(hit: CameraScanner.Hit) {
-        // Between two fields there is nowhere to type it: neither beep nor count it.
-        if (cameraWithoutField) return
+        // Between two fields there is nowhere to type it: neither beep nor count it. The next field gets it if it is still there.
+        if (cameraWithoutField) {
+            camera?.forget(hit)
+            return
+        }
         val settings = config.scanner.camera
         val output = ScanFormatter.format(hit.text, hit.symbology, config.scanner.data) ?: return
         Log.i(TAG, "Camera scan (${hit.format}, ${hit.text.length} characters)")
@@ -1945,7 +1948,10 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
 
     /** The camera is held on a code that is not typed; it stays open and looks for another one. */
     private fun onCameraReject(symbology: Symbology?) {
-        if (cameraWithoutField) return
+        if (cameraWithoutField) {
+            camera?.forgetRejected()
+            return
+        }
         val settings = config.scanner.camera
         reject(ScanRejection.NOT_ALLOWED, symbology, settings.beep, settings.vibrate) { message ->
             root?.camera?.showNotice(message)

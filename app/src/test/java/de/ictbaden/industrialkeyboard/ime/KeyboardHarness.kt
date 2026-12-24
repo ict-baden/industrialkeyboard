@@ -34,6 +34,7 @@ import de.ictbaden.industrialkeyboard.config.ConfigStore
 import de.ictbaden.industrialkeyboard.config.Symbology
 import de.ictbaden.industrialkeyboard.layout.Key
 import de.ictbaden.industrialkeyboard.layout.KeyOutput
+import de.ictbaden.industrialkeyboard.scanner.AimGeometry
 import de.ictbaden.industrialkeyboard.scanner.CameraScanner
 import de.ictbaden.industrialkeyboard.suggest.Dictionaries
 import de.ictbaden.industrialkeyboard.ui.KeyboardRootView
@@ -221,6 +222,16 @@ class KeyboardHarness {
         val camera = ReflectionHelpers.getField<CameraScanner?>(service, "camera")
         assertTrue("camera open", camera?.isOpen == true && root.camera.isVisible)
         return camera!!
+    }
+
+    /** The camera sees [codes] in the middle of its picture, ten times a second for [ms]. */
+    fun cameraSees(vararg codes: Pair<String, Symbology>, ms: Long) {
+        val camera = ReflectionHelpers.getField<CameraScanner>(service, "camera")
+        val corners = listOf(AimGeometry.Point(600f, 340f), AimGeometry.Point(680f, 340f), AimGeometry.Point(680f, 380f), AimGeometry.Point(600f, 380f))
+        repeat((ms / 100).toInt()) {
+            camera.found(codes.map { (text, type) -> AimGeometry.Found(CameraScanner.Hit(text, type, type.key), corners) }, 1280f, 720f)
+            after(100)
+        }
     }
 
     /** The camera reads a code that passed every filter. */

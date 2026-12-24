@@ -5,6 +5,7 @@ import androidx.core.view.isVisible
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.ictbaden.industrialkeyboard.config.CameraSettings
 import de.ictbaden.industrialkeyboard.config.ConfigStore
+import de.ictbaden.industrialkeyboard.config.Symbology
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,7 +27,7 @@ class KeyboardServiceCameraTest {
 
     private fun start(continuous: Boolean = true) = keyboard.start(
         config = """{"configVersion":3,"scanner":{"trigger":"camera","input":{"suffix":"none"},
-            "camera":{"continuous":$continuous,"beep":false,"vibrate":false}}}""",
+            "camera":{"continuous":$continuous,"aim":"anywhere","beep":false,"vibrate":false}}}""",
     )
 
     /** A new configuration while the keyboard is open, as from an MDM. */
@@ -78,6 +79,36 @@ class KeyboardServiceCameraTest {
         assertEquals("not counted", 0, ReflectionHelpers.getField<Int>(keyboard.service, "cameraCount"))
         keyboard.after(600)
         assertFalse(camera.isOpen)
+    }
+
+    @Test
+    fun `a code read between two fields is typed once into the next one`() {
+        start()
+        val camera = keyboard.openCamera()
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 500)
+        assertEquals("4711", keyboard.text)
+        // Still in the picture while the app moves on, then the next label.
+        keyboard.blur()
+        val left = keyboard.editor
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 200)
+        keyboard.cameraSees("4712" to Symbology.CODE128, ms = 200)
+        assertEquals("4711", left.content.toString())
+        keyboard.focus()
+        keyboard.cameraSees("4712" to Symbology.CODE128, ms = 5_000)
+        assertEquals("4712", keyboard.text)
+        assertTrue(camera.isOpen)
+    }
+
+    @Test
+    fun `a code typed before stays typed once while it is held over to the next field`() {
+        start()
+        keyboard.openCamera()
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 300)
+        keyboard.blur()
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 400)
+        keyboard.focus()
+        keyboard.cameraSees("4711" to Symbology.CODE128, ms = 3_000)
+        assertEquals("", keyboard.text)
     }
 
     @Test

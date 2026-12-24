@@ -116,8 +116,11 @@ class CameraScanner(
     @Volatile
     private var delivered = false
 
-    // Analyzer thread only.
+    /** Renewed on the main thread ([open], [forgetRejected]). */
+    @Volatile
     private var rejected = RejectedCodes()
+
+    // Analyzer thread only.
     private var candidate: String? = null
     private var candidateCount = 0
     private var lastText: String? = null
@@ -248,6 +251,17 @@ class CameraScanner(
         lastAt = now
         if (!settings.continuous) delivered = true
         main.post { if (isOpen) onResult(hit) }
+    }
+
+    /** [hit] could not be typed (no field just now): it counts again as soon as it is seen, not only after [CameraSettings.duplicateDelayMs]. */
+    @Synchronized
+    fun forget(hit: Hit) {
+        if (lastText == hit.text) lastText = null
+    }
+
+    /** The same for [onRejected]: nobody was told. */
+    fun forgetRejected() {
+        rejected = RejectedCodes()
     }
 
     /** Pick mode: the user tapped a recognised line. */
