@@ -82,6 +82,11 @@ class SnippetsActivity : AppCompatActivity() {
         render()
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (admin) SettingsLock.leave(this)
+    }
+
     override fun onDestroy() {
         store.removeListener(configListener)
         user.removeListener(userListener)

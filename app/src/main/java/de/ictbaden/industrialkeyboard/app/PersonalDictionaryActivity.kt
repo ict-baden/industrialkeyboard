@@ -51,6 +51,9 @@ class PersonalDictionaryActivity : AppCompatActivity() {
     private val main = Handler(Looper.getMainLooper())
     private val listener: (List<PersonalWord>) -> Unit = { renderList() }
 
+    /** Until then a file picker may cover this screen, see [SettingsLock]. */
+    private var openUntil = 0L
+
     private val importFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(::importFrom)
     }
@@ -87,7 +90,28 @@ class PersonalDictionaryActivity : AppCompatActivity() {
         toolbar.setBackgroundColor(ui.color(com.google.android.material.R.attr.colorSurfaceContainer))
         toolbar.navigationIcon?.setTint(ui.color(com.google.android.material.R.attr.colorOnSurface))
         dictionary.addListener(listener)
+        openUntil = savedInstanceState?.getLong(KEY_OPEN_UNTIL) ?: 0L
         build()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (openUntil != 0L && SettingsLock.over(openUntil)) SettingsLock.leave(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        openUntil = 0L
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (SettingsLock.over(openUntil)) SettingsLock.leave(this)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(KEY_OPEN_UNTIL, openUntil)
     }
 
     override fun onDestroy() {
@@ -113,6 +137,7 @@ class PersonalDictionaryActivity : AppCompatActivity() {
                     ui.row(R.drawable.ic_text, getString(R.string.personal_dictionary_add), null) { edit(null) },
                     ui.row(R.drawable.ic_text, getString(R.string.personal_dictionary_import), getString(R.string.personal_dictionary_import_summary)) {
                         importFile.launch(arrayOf("application/zip", "application/x-zip-compressed", "text/plain", "application/octet-stream"))
+                        openUntil = SettingsLock.forPicker()
                     },
                     ui.row(R.drawable.ic_text, getString(R.string.personal_dictionary_delete_all), null) { deleteAll() },
                 ),
@@ -278,5 +303,6 @@ class PersonalDictionaryActivity : AppCompatActivity() {
     private companion object {
         const val TAG = "PersonalDictionary"
         const val MAX_ROWS = 200
+        const val KEY_OPEN_UNTIL = "open_until"
     }
 }

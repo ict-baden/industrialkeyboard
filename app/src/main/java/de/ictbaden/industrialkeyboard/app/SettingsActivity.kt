@@ -17,8 +17,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.VisibleForTesting
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -103,6 +105,15 @@ class SettingsActivity : AppCompatActivity() {
     private var previewPage: Page = Page.Alpha(AlphaVariant.TEXT)
     private var previewShift = ShiftState.OFF
     private var unlocked = false
+
+    /** Until then the settings stay unlocked although they are not visible, see [SettingsLock]; 0 = lock when stopped. */
+    private var openUntil = 0L
+
+    /** Asks for the admin password, or says why nobody can enter it. */
+    private var lockDialog: AlertDialog? = null
+
+    /** What a file picker or the barcode scan brought back to settings that are locked by now. */
+    private var afterUnlock: (() -> Unit)? = null
     private lateinit var previewCard: View
     private lateinit var searchEmpty: TextView
 
@@ -115,7 +126,7 @@ class SettingsActivity : AppCompatActivity() {
     private val togglesListener: (Map<QuickToggle, Boolean>) -> Unit = { render() }
 
     private val importFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let(::readText)?.let(::confirmImport)
+        uri?.let { whenUnlocked { readText(it)?.let(::confirmImport) } }
     }
 
     /** Language packs of the free dictation (issue #24): download, import, delete. */
@@ -125,19 +136,39 @@ class SettingsActivity : AppCompatActivity() {
 
     private val importVoiceModel = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@registerForActivityResult
-        if (!voiceModels.import(uri)) dialogs.toast(getString(R.string.voice_model_busy))
+        whenUnlocked { if (!voiceModels.import(uri)) dialogs.toast(getString(R.string.voice_model_busy)) }
     }
 
     private val importBarcode = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        result.data?.getStringExtra(ConfigScanActivity.EXTRA_TEXT)?.takeIf { result.resultCode == RESULT_OK }?.let(::confirmImport)
+        if (result.resultCode == SettingsLock.RESULT_LEFT) lock()
+        result.data?.getStringExtra(ConfigScanActivity.EXTRA_TEXT)?.takeIf { result.resultCode == RESULT_OK }?.let { whenUnlocked { confirmImport(it) } }
     }
 
     private val exportFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri ?: return@registerForActivityResult
-        runCatching {
-            contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { it.write(ConfigJson.write(store.config)) }
-        }.onSuccess { dialogs.toast(getString(R.string.config_exported)) }
-            .onFailure { dialogs.toast(dialogs.withCode(getString(R.string.export_failed, it.message.orEmpty()), ErrorCodes.EXPORT_FAILED)) }
+        whenUnlocked {
+            runCatching {
+                contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { it.write(ConfigJson.write(store.config)) }
+            }.onSuccess { dialogs.toast(getString(R.string.config_exported)) }
+                .onFailure { dialogs.toast(dialogs.withCode(getString(R.string.export_failed, it.message.orEmpty()), ErrorCodes.EXPORT_FAILED)) }
+        }
+    }
+
+    /** Snippets of the organisation and the personal dictionary. */
+    private val screen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == SettingsLock.RESULT_LEFT) lock()
+    }
+
+    /** Opens a file picker; the settings stay unlocked for a while meanwhile. */
+    private fun <I> ActivityResultLauncher<I>.pick(input: I) {
+        launch(input)
+        openUntil = SettingsLock.forPicker()
+    }
+
+    /** Opens an own screen; the settings stay unlocked until it is closed or left. */
+    private fun ActivityResultLauncher<Intent>.show(intent: Intent) {
+        launch(intent)
+        openUntil = SettingsLock.FOR_SCREEN
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -195,29 +226,59 @@ class SettingsActivity : AppCompatActivity() {
         toggles.addListener(togglesListener)
         voiceModels.addListener(voiceModelListener)
         // Only a successful unlock survives a rotation; a recreated activity must not skip the password.
-        unlocked = savedInstanceState?.getBoolean(KEY_UNLOCKED) == true
+        openUntil = savedInstanceState?.getLong(KEY_OPEN_UNTIL) ?: 0L
+        unlocked = !SettingsLock.over(openUntil)
+        render()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (openUntil != 0L && SettingsLock.over(openUntil)) unlocked = false
+        protect()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && SettingsLock.over(openUntil)) unlocked = false
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(KEY_OPEN_UNTIL, if (!unlocked) 0L else if (isChangingConfigurations) SettingsLock.forPicker() else openUntil)
+    }
+
+    private val locked get() = store.unreadable || store.config.adminPasswordHash != null && !unlocked
+
+    /** Hides the settings while they are locked, and asks for the password. */
+    private fun protect() {
+        content.visibility = if (locked) View.INVISIBLE else View.VISIBLE
         val hash = store.config.adminPasswordHash
-        if (store.unreadable) {
+        if (!locked || hash == null || lockDialog?.isShowing == true) return
+        lockDialog = if (store.unreadable) {
             // No password can match: say why instead of counting wrong entries.
-            content.visibility = View.INVISIBLE
             dialogs.message(getString(R.string.settings_protected), dialogs.withCode(getString(R.string.config_unreadable), ErrorCodes.CONFIG_UNREADABLE)) { finish() }
-        } else if (hash != null && !unlocked) {
-            content.visibility = View.INVISIBLE
+        } else {
             dialogs.requirePassword(hash) { ok ->
                 if (ok) {
                     unlocked = true
-                    content.visibility = View.VISIBLE
+                    protect()
+                    afterUnlock?.invoke()
+                    afterUnlock = null
                 } else {
                     finish()
                 }
             }
         }
-        render()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(KEY_UNLOCKED, unlocked)
+    private fun lock() {
+        unlocked = false
+        protect()
+    }
+
+    /** Runs [action] now, or after the password if the visit ended while the picker was open. */
+    private fun whenUnlocked(action: () -> Unit) {
+        if (locked) afterUnlock = action else action()
     }
 
     override fun onDestroy() {
@@ -229,6 +290,8 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Back from the file picker or the own screen: the next stop locks again.
+        openUntil = 0L
         Provisioning.applyAllAsync(this)
         render()
     }
@@ -311,9 +374,11 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<TextInputEditText>(R.id.settings_search_field).setText(text)
     }
 
-    private fun update(transform: (KeyboardConfig) -> KeyboardConfig) {
-        // Not saved: the row goes back to what is in use.
-        if (!dialogs.saveConfig { store.change(transform) }) render()
+    private fun update(transform: (KeyboardConfig) -> KeyboardConfig): Boolean {
+        val saved = dialogs.saveConfig { store.change(transform) }
+        // The row goes back to what is in use.
+        if (!saved) render()
+        return saved
     }
 
     private fun render() {
@@ -515,7 +580,7 @@ class SettingsActivity : AppCompatActivity() {
                         R.drawable.ic_text,
                         getString(R.string.personal_dictionary_title),
                         resources.getQuantityString(R.plurals.personal_dictionary_count, personalWordCount(), personalWordCount()),
-                    ) { startActivity(Intent(this, PersonalDictionaryActivity::class.java)) }
+                    ) { screen.show(Intent(this, PersonalDictionaryActivity::class.java)) }
                         .apply { setTag(R.id.settings_search_keywords, "Gboard Wörterbuch dictionary import shortcut Kürzel") },
                     ui.switchRow(R.drawable.ic_keyboard, getString(R.string.system_dictionary), getString(R.string.system_dictionary_summary), c.typing.systemDictionary) { on ->
                         update { it.copy(typing = it.typing.copy(systemDictionary = on)) }
@@ -676,16 +741,16 @@ class SettingsActivity : AppCompatActivity() {
             ui.card(
                 listOfNotNull(
                     ui.row(R.drawable.ic_upload, getString(R.string.import_file), getString(R.string.import_file_summary)) {
-                        importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                        importFile.pick(arrayOf("application/json", "text/plain", "application/octet-stream"))
                     },
                     ui.row(R.drawable.ic_download, getString(R.string.export_file), getString(R.string.export_file_summary)) {
-                        exportFile.launch(Provisioning.CONFIG_FILE_NAME)
+                        exportFile.pick(Provisioning.CONFIG_FILE_NAME)
                     },
                     ui.row(R.drawable.ic_qr, getString(R.string.export_barcode), getString(R.string.export_barcode_summary)) {
                         ConfigBarcode.show(this, ui, store.config)
                     },
                     ui.row(R.drawable.ic_qr, getString(R.string.import_barcode), getString(R.string.import_barcode_summary)) {
-                        importBarcode.launch(Intent(this, ConfigScanActivity::class.java))
+                        importBarcode.show(Intent(this, ConfigScanActivity::class.java))
                     },
                     ui.row(R.drawable.ic_restart, getString(R.string.reset_defaults), getString(R.string.reset_defaults_summary)) {
                         dialogs.confirm(getString(R.string.reset_confirm_title), getString(R.string.reset_confirm_message), getString(R.string.button_reset)) {
@@ -693,7 +758,10 @@ class SettingsActivity : AppCompatActivity() {
                         }
                     },
                     ui.row(R.drawable.ic_key, getString(R.string.admin_password), getString(if (c.adminPasswordHash == null) R.string.password_not_set else R.string.password_set)) {
-                        dialogs.changePassword { hash -> update { it.copy(adminPasswordHash = hash) } }
+                        dialogs.changePassword { hash ->
+                            // Whoever sets it is not asked for it during this visit.
+                            update { it.copy(adminPasswordHash = hash) }.also { saved -> if (saved) unlocked = true }
+                        }
                     },
                     // Read-only: profiles come only from the JSON configuration.
                     ui.row(
@@ -794,7 +862,7 @@ class SettingsActivity : AppCompatActivity() {
             listOfNotNull(getString(R.string.voice_model_import_summary), folder?.let { getString(R.string.voice_model_folder, it) }).joinToString("\n"),
         ) {
             if (voiceModels.busy) dialogs.toast(getString(R.string.voice_model_busy))
-            else importVoiceModel.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+            else importVoiceModel.pick(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
         }.apply { setTag(R.id.settings_search_keywords, "Vosk Sprachpaket language pack import ZIP") }
         return rows + import
     }
@@ -857,7 +925,7 @@ class SettingsActivity : AppCompatActivity() {
                     if (!voiceModels.download(model, store.config.typing.voiceModelUrl)) dialogs.toast(getString(R.string.voice_model_busy))
                 }
             }
-            else -> importVoiceModel.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+            else -> importVoiceModel.pick(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
         }
     }
 
@@ -903,7 +971,7 @@ class SettingsActivity : AppCompatActivity() {
                         set { it.copy(allowUser = on) }
                     },
                     ui.row(R.drawable.ic_snippets, getString(R.string.snippets_org), resources.getQuantityString(R.plurals.snippets_count, s.items.size, s.items.size)) {
-                        startActivity(SnippetsActivity.intent(this, admin = true))
+                        screen.show(SnippetsActivity.intent(this, admin = true))
                     },
                 ),
             ),
@@ -1361,7 +1429,7 @@ class SettingsActivity : AppCompatActivity() {
         /** Length when the system tick is switched off by hand (like 2.1, rounded to the slider step). */
         const val DEFAULT_VIBRATION_MS = 20
 
-        private const val KEY_UNLOCKED = "unlocked"
+        private const val KEY_OPEN_UNTIL = "open_until"
 
         /** "Reset to defaults": the configuration (admin password kept) and the quick toggles of this device. */
         @VisibleForTesting

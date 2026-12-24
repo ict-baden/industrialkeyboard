@@ -159,7 +159,8 @@ Android+). The flow:
    survives an enterprise reset).
 5. **Kiosk / lockdown** – the keyboard works in every allowed app without being part of the
    lockdown. Add *Industrial Keyboard* to the allowed apps only if users should open its setup
-   screen or settings – or protect the settings with an admin password.
+   screen or settings – or protect the settings with an [admin password](configuration.md#admin-password).
+   It is asked for at every visit; leaving the settings locks them again.
 6. **Check** – tap into a text field: the keyboard appears with your layout. Number fields
    open the numeric pad.
 

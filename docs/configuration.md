@@ -960,3 +960,6 @@ a PC keyboard.
 - A configuration without `adminPassword` keeps the current password. Change or remove it in
   **Settings → Configuration → Admin password**; the managed configuration key
   `admin_password` sets it centrally.
+- The settings ask for it at every visit: leaving them with Home, for another app or by switching the
+  screen off locks them again. A file picker opened from them (import, export) may take up to
+  5 minutes. After a detour to Android's own settings or a web page the password is needed again.

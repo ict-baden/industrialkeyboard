@@ -81,6 +81,12 @@ class ConfigScanActivity : ComponentActivity() {
         super.onPause()
     }
 
+    override fun onStop() {
+        super.onStop()
+        // While Android asks for the camera permission nobody has left.
+        if (CameraPermissionActivity.granted(this)) SettingsLock.leave(this)
+    }
+
     override fun onDestroy() {
         scanner.destroy()
         super.onDestroy()

@@ -27,7 +27,7 @@ import de.ictbaden.industrialkeyboard.ui.Palette
 class Dialogs(private val activity: Activity, private val ui: Ui) {
 
     /** Asks for the admin password; [onResult] receives true after a correct entry. */
-    fun requirePassword(hash: String, onResult: (Boolean) -> Unit) {
+    fun requirePassword(hash: String, onResult: (Boolean) -> Unit): AlertDialog {
         val field = ui.textField(s(R.string.admin_password), password = true)
         val dialog = MaterialAlertDialogBuilder(activity)
             .setIcon(ui.icon(R.drawable.ic_lock))
@@ -51,9 +51,11 @@ class Dialogs(private val activity: Activity, private val ui: Ui) {
                 }
             }
         }
+        return dialog
     }
 
-    fun changePassword(onSave: (String?) -> Unit) {
+    /** [onSave] receives the hash of the new password or `null` (none) and returns whether it was saved. */
+    fun changePassword(onSave: (String?) -> Boolean) {
         val first = ui.textField(s(R.string.new_password), password = true, helper = s(R.string.new_password_summary))
         val second = ui.textField(s(R.string.repeat_password), password = true)
         val dialog = MaterialAlertDialogBuilder(activity)
@@ -68,8 +70,8 @@ class Dialogs(private val activity: Activity, private val ui: Ui) {
                 first.value != second.value -> second.error = s(R.string.passwords_do_not_match)
                 else -> {
                     dialog.dismiss()
-                    onSave(first.value.ifEmpty { null }?.let(PasswordHasher::hash))
-                    toast(s(if (first.value.isEmpty()) R.string.password_removed else R.string.password_saved))
+                    val saved = onSave(first.value.ifEmpty { null }?.let(PasswordHasher::hash))
+                    if (saved) toast(s(if (first.value.isEmpty()) R.string.password_removed else R.string.password_saved))
                 }
             }
         }
@@ -289,7 +291,7 @@ class Dialogs(private val activity: Activity, private val ui: Ui) {
             .show()
     }
 
-    fun message(title: String, message: String, onClose: () -> Unit = {}) {
+    fun message(title: String, message: String, onClose: () -> Unit = {}): AlertDialog =
         MaterialAlertDialogBuilder(activity)
             .setIcon(ui.icon(R.drawable.ic_info))
             .setTitle(title)
@@ -297,7 +299,6 @@ class Dialogs(private val activity: Activity, private val ui: Ui) {
             .setPositiveButton(R.string.button_ok, null)
             .setOnDismissListener { onClose() }
             .show()
-    }
 
     /** Runs a [change] of the configuration (`ConfigStore.change`, `import`); false, with a message, if it could not be saved. */
     fun saveConfig(change: () -> Unit): Boolean = try {
