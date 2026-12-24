@@ -4,6 +4,8 @@ import android.speech.SpeechRecognizer
 import androidx.core.view.isVisible
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.ictbaden.industrialkeyboard.R
+import de.ictbaden.industrialkeyboard.config.ConfigStore
+import de.ictbaden.industrialkeyboard.config.VoiceInput
 import de.ictbaden.industrialkeyboard.voice.VoiceModels
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -137,6 +139,27 @@ class KeyboardServiceDictationTest {
         keyboard.focus()
         keyboard.dictate()
         assertNull(panel.note)
+    }
+
+    @Test
+    fun `a configuration without dictation ends it in the open field`() {
+        ConfigStore.get(keyboard.app).update { it.copy(typing = it.typing.copy(voice = VoiceInput.OFF)) }
+        keyboard.idle()
+        assertFalse(panel.isVisible)
+        assertFalse(keyboard.root.tabBar.showMic)
+        // Switched on again, the microphone is back without a new field.
+        ConfigStore.get(keyboard.app).update { it.copy(typing = it.typing.copy(voice = VoiceInput.AUTO)) }
+        keyboard.idle()
+        assertTrue(keyboard.root.tabBar.showMic)
+    }
+
+    @Test
+    fun `other changes of the configuration do not interrupt dictation`() {
+        ConfigStore.get(keyboard.app).update { it.copy(feedback = it.feedback.copy(sound = true)) }
+        keyboard.idle()
+        assertTrue(panel.isVisible)
+        keyboard.result("karton zwei")
+        assertEquals("Karton zwei", keyboard.text)
     }
 
     @Test

@@ -334,7 +334,13 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     /** A new stored configuration (store, scan engine detection): recompute the effective one and draw. */
     private fun applyConfig(stored: KeyboardConfig) {
         storedConfig = stored
+        val typing = config.typing
         useEffective(configChanged = true)
+        // `voice` says where speech may go: that counts from now on, not only in the next field.
+        if (typing.voice != config.typing.voice || typing.voiceModelDownload != config.typing.voiceModelDownload) {
+            closeVoice()
+            findVoiceInput(currentInputEditorInfo)
+        }
         // Snippets switched off (or nothing left to show) while the panel is open: back to the keys.
         if (toolPanel == Tabs.TOOL_SNIPPETS && !Snippets.reachable(config)) toolPanel = null
         if (!stored.typing.clipboardHistory) clipboard.clear()
