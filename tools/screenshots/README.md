@@ -15,7 +15,9 @@ or an emulator:
    python tools/screenshots/compose.py .
    ```
 
-Requirements: JDK 17–21, Python 3 with Pillow, Roboto (available on Windows, otherwise set
-`FONTS_DIR`).
+Requirements: JDK 17–21, Python 3 with Pillow, Roboto Regular, Medium, Bold and Black as `Roboto-*.ttf`
+(`C:/Windows/Fonts` unless `FONTS_DIR` names another folder).
+
+Commit only the images that show something new; the others differ in single pixels.
 
 The app icon and `docs/images/logo.png` come from `tools/icon/make_icon.py`.

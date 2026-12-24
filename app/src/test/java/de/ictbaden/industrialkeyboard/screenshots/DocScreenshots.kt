@@ -72,7 +72,15 @@ class DocScreenshots {
     fun setup() = ActivityScenario.launch(SetupActivity::class.java).use { capture("setup") }
 
     @Test
-    fun settings() = ActivityScenario.launch(SettingsActivity::class.java).use { capture("settings") }
+    fun settings() = ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+        idle(500)
+        scenario.onActivity { activity ->
+            val scroll = find(activity.findViewById(android.R.id.content)) { it is NestedScrollView } ?: error("no scroll view")
+            // A little further down the edge of the screen does not cut through the theme buttons.
+            scroll.scrollTo(0, (16 * activity.resources.displayMetrics.density).toInt())
+        }
+        capture("settings")
+    }
 
     @Test
     fun alpha() = inApp("alpha", theme(ThemeMode.LIGHT), Page.Alpha(AlphaVariant.TEXT), field = 0, press = "g")
@@ -179,9 +187,11 @@ class DocScreenshots {
         root.keyboard.dispatchTouchEvent(MotionEvent.obtain(time, time, MotionEvent.ACTION_DOWN, center.x, center.y, 0))
     }
 
-    private fun findText(view: View, text: String): View? = when {
-        view is TextView && view.text.toString() == text -> view
-        view is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { findText(view.getChildAt(it), text) }
+    private fun findText(view: View, text: String): View? = find(view) { it is TextView && it.text.toString() == text }
+
+    private fun find(view: View, match: (View) -> Boolean): View? = when {
+        match(view) -> view
+        view is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { find(view.getChildAt(it), match) }
         else -> null
     }
 
