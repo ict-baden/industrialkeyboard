@@ -4,9 +4,12 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.annotation.VisibleForTesting
+import de.ictbaden.industrialkeyboard.config.Provisioning
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -17,7 +20,7 @@ import java.util.concurrent.Executors
  * are called on the main thread.
  *
  * Packs live in `files/voice-models/<language>/` (downloaded or imported). An MDM can instead put
- * an unpacked model into `Android/data/<package>/files/voice-models/<de|en|vosk-model-…>/`
+ * an unpacked model into `Android/data/<package>/files/voice-models/<de|en|…|vosk-model-…>/`
  * ([managedDir]); such a model is used as it is and wins over a downloaded one.
  */
 class VoiceModels private constructor(context: Context) {
@@ -29,8 +32,17 @@ class VoiceModels private constructor(context: Context) {
     /** Downloaded and imported packs. */
     val modelsDir: File = File(app.filesDir, "voice-models")
 
-    /** Folder an MDM can fill with unpacked models (`Android/data/<package>/files/voice-models`). */
-    val managedDir: File? get() = app.getExternalFilesDir(null)?.let { File(it, "voice-models") }
+    private val externalDir: File? get() = app.getExternalFilesDir(null)?.let { File(it, "voice-models") }
+
+    /** Folder an MDM can fill with unpacked models (`Android/data/<package>/files/voice-models`); `null` where it is not used ([trusted]). */
+    val managedDir: File? get() = externalDir?.takeIf { trusted() }
+
+    /**
+     * The same rule as for a configuration file in the app folder ([Provisioning]): before Android 11
+     * any app with storage permission can write there, so only on devices an EMM manages. A model is
+     * read by native code in the keyboard's process.
+     */
+    private fun trusted() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R || Provisioning.isManaged(app)
 
     sealed interface Job {
         data object Idle : Job
@@ -54,7 +66,11 @@ class VoiceModels private constructor(context: Context) {
     private val listeners = mutableListOf<(Job) -> Unit>()
 
     init {
-        worker.execute { ModelInstaller.cleanUp(modelsDir) }
+        worker.execute {
+            ModelInstaller.cleanUp(modelsDir)
+            // Chinese imports of 2.3, filed under the name Vosk gives the language.
+            File(modelsDir, VoiceModelCatalog.VOSK_CHINESE).takeIf { it.isDirectory }?.renameTo(File(modelsDir, VoiceModelCatalog.CHINESE))
+        }
     }
 
     fun addListener(listener: (Job) -> Unit) {
@@ -74,9 +90,15 @@ class VoiceModels private constructor(context: Context) {
     fun isManaged(language: String): Boolean = managed(language) != null
 
     private fun managed(language: String): File? = runCatching {
-        managedDir?.listFiles()?.filter { it.isDirectory && VoiceModelCatalog.languageOfFolder(it.name) == language }
+        externalDir?.listFiles()?.filter { it.isDirectory && VoiceModelCatalog.languageOfFolder(it.name) == language }
             ?.firstNotNullOfOrNull(ModelInstaller::modelRoot)
+            // Asked last: up to Android 10 a call into the system, and there is hardly ever such a folder.
+            ?.takeIf { trusted() }
     }.getOrNull()
+
+    /** Every language with an installed pack, also those the app offers no download for. */
+    fun languages(): Set<String> = listOfNotNull(modelsDir, externalDir).flatMap { it.list().orEmpty().toList() }
+        .mapNotNull(VoiceModelCatalog::languageOfFolder).filterTo(sortedSetOf()) { installed(it) != null }
 
     fun sizeOf(language: String): Long = installed(language)?.let(ModelInstaller::sizeOf) ?: 0L
 
@@ -184,6 +206,12 @@ class VoiceModels private constructor(context: Context) {
 
         fun get(context: Context): VoiceModels = instance ?: synchronized(this) {
             instance ?: VoiceModels(context).also { instance = it }
+        }
+
+        /** Forgets the instance and its running job (tests). */
+        @VisibleForTesting
+        internal fun reset() {
+            instance = null
         }
     }
 }

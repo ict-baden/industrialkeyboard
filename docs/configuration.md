@@ -380,9 +380,10 @@ there is no microphone. If Android's on-device recognition lacks the language pa
 language and there is no speech service to fall back to (`offline`, or `auto` without one), an
 installed free model takes over.
 
-**Language:** German for German keyboards (`de`, `de-AT`, `de-CH` …), English for every other
-keyboard language. Spanish, French and Chinese keyboards dictate English until there are packs for
-them.
+**Language:** an installed pack in the keyboard language, whichever it is; otherwise German for
+German keyboards (`de`, `de-AT`, `de-CH` …) and English for every other language. The keyboard
+offers only German and English for download; for Spanish, French and others import a Vosk model
+(below), until then they dictate English.
 
 **Language packs** are not inside the APK (they would add about 90 MB). They come from:
 
@@ -399,17 +400,23 @@ them.
    cancelled; it is checked against the size and SHA-256 above **before** anything is unpacked, and
    a wrong file is deleted (`IK-0216`).
 2. **Import** – *Settings → Typing → Import language pack (ZIP)* takes one of the two ZIPs above or
-   another Vosk model ZIP whose top folder names the language (`vosk-model-de-0.21` …). Works with
+   another Vosk model ZIP whose top folder names the language, e.g. `vosk-model-small-fr-0.22` from
+   [alphacephei.com/vosk/models](https://alphacephei.com/vosk/models). It gets its own row there, with
+   its size, to delete it again. Unpacked at most 600 MB, so take the *small* models. Works with
    `voiceModelDownload: false`.
 3. **MDM folder** – an MDM can put an **unpacked** model into
    `Android/data/de.ictbaden.industrialkeyboard/files/voice-models/<folder>/`, where `<folder>` is
    `de`, `en` or the Vosk name (`vosk-model-small-de-0.15`); the folder must contain `am/final.mdl`
    and `conf/`. Such a model is used as it is, wins over a downloaded one and cannot be deleted in
-   the app. (StageNow: FileMgr into that path; remember to unzip first.)
+   the app. (StageNow: FileMgr into that path; remember to unzip first.) **Before Android 11** any app
+   with storage permission can write into that folder, so there it is used only on devices managed by
+   an EMM (a managed configuration, or a device or profile owner) – the same rule as for a
+   [configuration file](deployment.md#configuration-file) in the app folder. On other devices with
+   Android 8 to 10 import the ZIP.
 
 Unpacking is safe: no path may leave the target folder, at most 600 MB and 5000 files, into a
 temporary folder that replaces the old pack in one rename – a cancelled or failed install leaves the
-old pack untouched. Downloaded and imported packs are stored in `files/voice-models/<de|en>/`
+old pack untouched. Downloaded and imported packs are stored in `files/voice-models/<language>/`
 (a little more than the ZIP, unpacked). Loading the model takes a few seconds the first time; it stays
 loaded for one minute after dictation ends.
 

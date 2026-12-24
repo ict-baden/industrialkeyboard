@@ -115,8 +115,16 @@ class DictationController(
         return Dictation.engine(mode, onDevice, service, freeOk)
     }
 
-    /** The installed language pack of the free model for [locale] (German for de*, otherwise English). */
-    fun freePack(locale: Locale): File? = models.installed(VoiceModelCatalog.languageFor(locale))
+    /** The installed language pack of the free model for [locale]: its own language, otherwise German for de* and English for the rest. */
+    fun freePack(locale: Locale): File? = VoiceModelCatalog.languagesFor(locale).firstNotNullOfOrNull(models::installed)
+
+    /**
+     * With `auto`: what follows if Android's on-device recognition lacks the language pack of [locale]
+     * is the device's speech service, which may work online ([languagePackMissing]) – unless a free
+     * pack in that language is installed.
+     */
+    fun serviceWithoutPack(locale: Locale): Boolean =
+        runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false) && models.installed(VoiceModelCatalog.own(locale)) == null
 
     fun start(engine: Dictation.Engine, locale: Locale) {
         if (engine == Dictation.Engine.NONE) return

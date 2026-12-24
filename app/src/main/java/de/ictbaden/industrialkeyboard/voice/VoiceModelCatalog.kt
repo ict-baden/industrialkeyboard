@@ -5,7 +5,7 @@ import java.util.Locale
 
 /** One language pack of the free offline dictation (issue #24): a Vosk model as a ZIP. */
 data class VoiceModel(
-    /** Language code the keyboard picks it for (`de`, `en`). */
+    /** Language of the keyboards that use it (`de`, `en`). */
     val language: String,
     /** File name on the server; appended to the base URL. */
     val fileName: String,
@@ -47,8 +47,14 @@ object VoiceModelCatalog {
 
     val ALL = listOf(GERMAN, ENGLISH)
 
-    /** German for German keyboards (de, de-AT, de-CH …), English for every other language. */
+    /** The pack to download: German for German keyboards (de, de-AT, de-CH …), English for every other language. */
     fun languageFor(locale: Locale): String = if (locale.language.lowercase(Locale.ROOT) == "de") GERMAN.language else ENGLISH.language
+
+    /** Languages whose installed pack serves a keyboard in [locale], best first: its own – maybe imported –, then [languageFor]. */
+    fun languagesFor(locale: Locale): List<String> = listOf(own(locale), languageFor(locale)).distinct()
+
+    /** The language code of [locale] as packs are filed under. */
+    fun own(locale: Locale): String = locale.language.lowercase(Locale.ROOT)
 
     fun forLanguage(language: String): VoiceModel? = ALL.firstOrNull { it.language == language }
 
@@ -71,12 +77,18 @@ object VoiceModelCatalog {
 
     /**
      * Language of a model folder an MDM put into the app folder, or of the top folder of an imported
-     * ZIP: `de` / `en` or a Vosk name such as `vosk-model-small-de-0.15`, `vosk-model-en-us-0.22`.
+     * ZIP: `de` / `en` / … or a Vosk name such as `vosk-model-small-de-0.15`, `vosk-model-en-us-0.22`.
      */
     fun languageOfFolder(name: String): String? {
         val lower = name.lowercase(Locale.ROOT).trim()
-        if (lower.isEmpty()) return null
-        if (Regex("[a-z]{2}").matches(lower)) return lower
-        return Regex("^vosk-model-(?:small-)?([a-z]{2})(?:-|$)").find(lower)?.groupValues?.get(1)
+        val code = if (TWO_LETTERS.matches(lower)) lower else VOSK_NAME.find(lower)?.groupValues?.get(1)
+        return if (code == VOSK_CHINESE) CHINESE else code
     }
+
+    private val TWO_LETTERS = Regex("[a-z]{2}")
+    private val VOSK_NAME = Regex("^vosk-model-(?:small-)?([a-z]{2})(?:-|$)")
+
+    /** Vosk names its Chinese models after the country (`vosk-model-small-cn-0.22`). */
+    internal const val VOSK_CHINESE = "cn"
+    internal const val CHINESE = "zh"
 }

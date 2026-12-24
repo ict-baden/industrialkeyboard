@@ -59,6 +59,10 @@ Please report results on other devices in the
   to Android 9 apps in the background can do that as well; from Android 10 on Android lets, with few
   exceptions, only the app in front start a screen.
   `scanner.nfc.enabled: false` (MDM key `nfc_enabled`) closes it where no tags are used.
+- **Language packs in the MDM folder:** before Android 11 any app with storage permission can put a
+  speech model there, and it is read by native code inside the keyboard. The folder is therefore
+  ignored on devices without an EMM; on managed devices with Android 8 to 10 it is used, so give the
+  storage permission there only to apps you trust.
 - **`INSTALL_CONFIG` on a managed device without admin password:** every app on the device can
   reconfigure the keyboard – before Android 11 also with a file in the app folder. Set an admin
   password ([Deployment](deployment.md#broadcast-intent-stagenow-adb)).
@@ -132,7 +136,7 @@ Please report results on other devices in the
 ## Not included, on purpose
 
 - Word suggestions and autocorrection use fixed built-in word lists: they do not learn names or words
-  you type often, and there is no swipe typing. Dictation uses the speech recognizer of the device (on-device on Android 12+ phones like Pixel); AOSP devices without one use the free offline model (Vosk, issue #24), which is less accurate than Google, writes no punctuation and knows German and English only (other keyboard languages dictate English). Nothing learns or stores what is typed.
+  you type often, and there is no swipe typing. Dictation uses the speech recognizer of the device (on-device on Android 12+ phones like Pixel); AOSP devices without one use the free offline model (Vosk, issue #24), which is less accurate than Google and writes no punctuation. The keyboard offers it in German and English; other keyboard languages dictate English unless a Vosk model in their language is [imported](configuration.md#free-offline-dictation) (checked with German and English models only). Nothing learns or stores what is typed.
 - The dictionaries are general (Wikipedia-weighted): technical terms and company words are often missing. A small list lifts everyday words (greetings, weekdays) for German and English.
 - Autocorrection leaves words in capitals (`EAN`) and parts of codes (`4711udn`) alone. Abbreviations typed in lower case (`ean`, `eur`) look like any other word and can still be corrected; Backspace right after it brings them back. Add them to the personal dictionary, or switch `typing.autocorrect` off (also per app with an [app profile](configuration.md#appprofiles--app-profiles)).
 - Next-word suggestions come from a small fixed list (German and English); other languages have none yet. Gboard learns from typing, this keyboard does not.
