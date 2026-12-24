@@ -721,6 +721,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         // it gets the old EditorInfo, and onUpdateSelection has reported newer positions meanwhile.
         selStart = attribute.initialSelStart
         selEnd = attribute.initialSelEnd
+        // Whatever the last field did not report (it may have refused the text) is not awaited here.
+        ownEdits = 0
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
@@ -1017,8 +1019,9 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
             ic.commitText("", 1)
             endWord()
         } else {
+            // Nothing before the cursor: nothing changes, so there is no move to expect.
+            if (ic.getTextBeforeCursor(1, 0)?.isEmpty() != true) ownEdits++
             sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
-            ownEdits++
             if (word.isNotEmpty()) word.setLength(word.length - 1)
             refreshSuggestions()
         }
@@ -1146,9 +1149,14 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     private fun pickSuggestion(choice: String) {
         val ic = currentInputConnection ?: return
         val typed = word.toString()
-        val before = ic.getTextBeforeCursor(typed.length, 0)?.toString()
+        if (typed.isNotEmpty() && ic.getTextBeforeCursor(typed.length, 0)?.toString() != typed) {
+            // The cursor is somewhere else by now: the suggestion would land in another word.
+            endWord()
+            render()
+            return
+        }
         ic.beginBatchEdit()
-        if (typed.isNotEmpty() && before == typed) ic.deleteSurroundingText(typed.length, 0)
+        if (typed.isNotEmpty()) ic.deleteSurroundingText(typed.length, 0)
         ic.commitText("$choice ", 1)
         ic.endBatchEdit()
         ownEdits++

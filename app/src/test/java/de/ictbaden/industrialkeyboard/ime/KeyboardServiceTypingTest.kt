@@ -60,6 +60,60 @@ class KeyboardServiceTypingTest {
 
     // endregion
 
+    // region word being typed
+
+    @Test
+    fun `a cursor move ends the word, also after Backspace in an empty field`() {
+        keyboard.start()
+        keyboard.awaitDictionary()
+        // Nothing to delete: the field reports no new cursor position for these.
+        repeat(6) { keyboard.backspace() }
+        keyboard.type("Halle Str")
+        assertTrue(keyboard.root.suggestionStrip.words.isNotEmpty())
+        keyboard.editor.setSelection(2, 2)
+        keyboard.idle()
+        assertEquals(emptyList<String>(), keyboard.root.suggestionStrip.words)
+    }
+
+    @Test
+    fun `edits the last field never reported do not count in the next one`() {
+        keyboard.start(connection = { EditText(keyboard.app).onCreateInputConnection(it)!! })
+        keyboard.awaitDictionary()
+        keyboard.type("Halle Halle")
+        keyboard.focus()
+        keyboard.type("Halle Str")
+        keyboard.editor.setSelection(2, 2)
+        keyboard.idle()
+        assertEquals(emptyList<String>(), keyboard.root.suggestionStrip.words)
+    }
+
+    @Test
+    fun `a suggestion for a word that is no longer at the cursor changes nothing`() {
+        keyboard.start()
+        keyboard.awaitDictionary()
+        keyboard.type("Halle Str")
+        val suggestion = keyboard.root.suggestionStrip.words.first()
+        // The app moves the cursor and has not told the keyboard yet when the finger lifts.
+        keyboard.editor.setSelection(2, 2)
+        keyboard.root.suggestionStrip.onPick?.invoke(suggestion)
+        keyboard.idle()
+        assertEquals("Halle Str", keyboard.text)
+        assertEquals(emptyList<String>(), keyboard.root.suggestionStrip.words)
+    }
+
+    @Test
+    fun `a suggestion replaces the word before the cursor`() {
+        keyboard.start()
+        keyboard.awaitDictionary()
+        keyboard.type("Halle Str")
+        val suggestion = keyboard.root.suggestionStrip.words.first()
+        keyboard.root.suggestionStrip.onPick?.invoke(suggestion)
+        keyboard.idle()
+        assertEquals("Halle $suggestion ", keyboard.text)
+    }
+
+    // endregion
+
     // region double space
 
     @Test
