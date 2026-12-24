@@ -1,5 +1,6 @@
 package de.ictbaden.industrialkeyboard.scanner
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.ictbaden.industrialkeyboard.config.DataSettings
 import de.ictbaden.industrialkeyboard.config.Replacement
 import de.ictbaden.industrialkeyboard.config.RuleAction
@@ -11,7 +12,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
+@RunWith(AndroidJUnit4::class) // for the log
+@Config(sdk = [35])
 class ScanFormatterTest {
 
     private fun text(raw: String, data: DataSettings, type: Symbology? = null) = ScanFormatter.format(raw, type, data)?.text
@@ -102,6 +107,15 @@ class ScanFormatterTest {
         assertTrue(ScanFormatter.matches(ScanRule(pattern = "x"), "x", null))
         val data = DataSettings(rules = listOf(ScanRule(pattern = "\\d+", stripLeading = 1)))
         assertEquals("23", text(" 123 ", data))
+    }
+
+    @Test
+    fun `a stored replacement that names no group leaves the text as it is`() {
+        for (with in listOf(" $", "$1", "${'$'}{name}", "\\")) {
+            val data = DataSettings(replace = listOf(Replacement(" EUR", with, regex = true), Replacement("12", "13")))
+            assertEquals(with, "13 EUR", text("12 EUR", data))
+        }
+        assertEquals("12 $", text("12 EUR", DataSettings(replace = listOf(Replacement(" EUR", " \\$", regex = true)))))
     }
 
     @Test

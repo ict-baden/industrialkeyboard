@@ -64,6 +64,19 @@ class ConfigStoreTest {
     }
 
     @Test
+    fun `a replacement accepted by 2·3 does not reset the configuration`() {
+        file.writeText("""{"configVersion":3,"language":"fr","scanner":{"data":{"replace":[{"find":" EUR","with":" $","regex":true}]}}}""")
+        val errors = mutableListOf<String>()
+        val store = ConfigStore(file) { errors += it }
+        assertEquals("fr", store.config.language)
+        assertEquals(" $", store.config.scanner.data.replace.single().with)
+        assertTrue(errors.toString(), errors.isEmpty())
+        // Saved again with another change, it still loads.
+        store.update { it.copy(language = "de") }
+        assertEquals("de", ConfigStore(file).config.language)
+    }
+
+    @Test
     fun `a truncated file keeps the admin password`() {
         val hash = PasswordHasher.hash("secret")
         file.writeText("""{"version":1,"adminPasswordHash":"$hash","appea""")

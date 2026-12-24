@@ -126,4 +126,26 @@ class ScanSettingsJsonTest {
         rejected("""{"scanner":{"data":{"rules":[{"suffix":"{NOPE}"}]}}}""", "scanner.data.rules[0].suffix")
         rejected("""{"scanner":{"data":{"rules":["x"]}}}""", "scanner.data.rules[0]")
     }
+
+    @Test
+    fun `replacement text may only name groups the expression has`() {
+        fun json(find: String, with: String, regex: Boolean = true) =
+            """{"scanner":{"data":{"rules":[{"replace":[{"find":"x","with":"$"},{"find":"$find","with":"$with","regex":$regex}]}]}}}"""
+        val where = "scanner.data.rules[0].replace[1].with: "
+        rejected(json(" EUR", " $"), "$where$ without the number of a group (write \\$ for a dollar sign, in JSON \\\\$)")
+        rejected(json("(a)", "$2"), "${where}no group 2")
+        rejected(json("(a)", "${'$'}{b}"), "${where}no group \"b\"")
+        rejected(json("(?<b>a)", "${'$'}{b"), "${where}no group")
+        rejected(json("a", "b\\\\"), "$where\\ at the end")
+        rejected("""{"scanner":{"data":{"replace":[{"find":"a","with":"$","regex":true}]}}}""", "scanner.data.replace[0].with")
+
+        fun with(json: String) = ConfigJson.parse(json).scanner.data.rules.single().replace!![1].with
+        assertEquals("$1", with(json("(a)", "$1")))
+        // One digit names the group, the next one is text.
+        assertEquals("$0$12", with(json("(a)", "$0$12")))
+        assertEquals("${'$'}{b}", with(json("a|(?<b>b)", "${'$'}{b}")))
+        assertEquals("\\$ \\\\", with(json("EUR", "\\\\$ \\\\\\\\")))
+        // Without regex the text is taken as it is.
+        assertEquals(" $", with(json(" EUR", " $", regex = false)))
+    }
 }

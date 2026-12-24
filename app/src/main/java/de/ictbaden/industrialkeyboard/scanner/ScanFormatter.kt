@@ -1,5 +1,6 @@
 package de.ictbaden.industrialkeyboard.scanner
 
+import android.util.Log
 import de.ictbaden.industrialkeyboard.config.DataSettings
 import de.ictbaden.industrialkeyboard.config.Replacement
 import de.ictbaden.industrialkeyboard.config.RuleAction
@@ -26,6 +27,7 @@ object ScanFormatter {
     }
 
     const val GS = '\u001D'
+    private const val TAG = "ScanFormatter"
 
     /** `null` = drop the code (a rule says so, or no rule matches and `unmatched` is `drop`). */
     fun format(raw: String, symbology: Symbology?, data: DataSettings): Output? {
@@ -59,8 +61,16 @@ object ScanFormatter {
         return true
     }
 
-    private fun replace(text: String, r: Replacement): String =
-        if (r.regex) Regex(r.find).replace(text, r.with) else text.replace(r.find, r.with)
+    /**
+     * [Replacement.with] may name a group that does not exist in a configuration stored by 2.3 or
+     * older (an import checks it): the text then stays as it is instead of ending the keyboard.
+     */
+    private fun replace(text: String, r: Replacement): String {
+        if (!r.regex) return text.replace(r.find, r.with)
+        return runCatching { Regex(r.find).replace(text, r.with) }
+            .onFailure { Log.w(TAG, "scanner.data replacement not possible (${it.javaClass.simpleName})") }
+            .getOrDefault(text)
+    }
 
     /** Spaces and control characters at both ends, but not GS: a GS1 field may end with it. */
     private fun trim(text: String): String = text.trim { it != GS && (it.isWhitespace() || it.isISOControl()) }

@@ -630,7 +630,7 @@ types itself (keystroke output) never pass through the keyboard – format those
 | `removeSpaces` | `true` / `false` | `false` | Remove all spaces |
 | `case` | `none`, `upper`, `lower` | `none` | Upper or lower case |
 | `stripLeading`, `stripTrailing` | 0–999 | `0` | Cut this many characters at the start / end, e.g. a check digit |
-| `replace` | list of `{"find", "with", "regex"}` | `[]` | Replacements in this order. With `"regex": true`, `find` is a Java regular expression and `with` may use `$1` … |
+| `replace` | list of `{"find", "with", "regex"}` | `[]` | Replacements in this order. With `"regex": true`, `find` is a Java regular expression and `with` may use `$1` … or `${name}`; a dollar sign itself is `\$` (in JSON `"\\$"`), a `$` that names no group of `find` is an error on import |
 | `gs1` | `hri`, `raw` | `hri` | Camera: GS1 codes (GS1-128, GS1 DataMatrix, GS1 QR) human readable as `(01)04012345678901(10)AB12`, or raw with the GS separator (U+001D) between variable-length fields |
 | `gsReplacement` | [macro](#macros) or `null` | `null` | Typed in place of the GS separator in every code, e.g. `{TAB}`, `"|"` or `""` (remove); `null` = type the GS character itself |
 | `rules` | list of rules | `[]` | Different formatting per barcode type or content, see below |

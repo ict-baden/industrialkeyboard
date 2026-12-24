@@ -84,7 +84,7 @@ class ConfigStore @VisibleForTesting internal constructor(
      * every value with the current `configVersion`.
      */
     private fun parse(text: String): KeyboardConfig = try {
-        ConfigJson.parse(text)
+        ConfigJson.parseStored(text)
     } catch (e: ConfigException) {
         recover(text, e)
     }

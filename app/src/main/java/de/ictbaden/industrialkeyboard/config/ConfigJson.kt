@@ -5,6 +5,7 @@ import de.ictbaden.industrialkeyboard.voice.VoiceModelCatalog
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.util.regex.Pattern
 
 open class ConfigException(message: String) : Exception(message)
 
@@ -16,9 +17,18 @@ object ConfigJson {
     private val ID = Regex("[a-z0-9][a-z0-9_-]{0,23}")
     private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
     private val JSON_POSITION = Regex("at character (\\d+)")
+    private val GROUP_NAME = Regex("[A-Za-z][A-Za-z0-9]*")
+    private const val DOLLAR_HINT = "write \\$ for a dollar sign, in JSON \\\\$"
     private val APP_PATTERN = Regex("[A-Za-z0-9_.*?]{1,100}")
 
-    fun parse(text: String): KeyboardConfig {
+    /** A configuration from outside (settings, file, EMM, broadcast, barcode). */
+    fun parse(text: String): KeyboardConfig = parseStored(text).also { checkReplacements(it.scanner.data) }
+
+    /**
+     * The configuration this app has stored itself, without the checks that came after 2.3: one that
+     * was accepted before must not be reset to the defaults by an update.
+     */
+    fun parseStored(text: String): KeyboardConfig {
         val root = try {
             JSONObject(ConfigCodec.decode(text))
         } catch (e: JSONException) {
@@ -749,6 +759,45 @@ object ConfigJson {
             if (regex) checkRegex(find, "$where[$i].find")
             Replacement(find = find, with = json.optRaw("with"), regex = regex)
         }
+    }
+
+    private fun checkReplacements(data: DataSettings) {
+        checkReplacements(data.replace, "scanner.data.replace")
+        data.rules.forEachIndexed { i, rule -> checkReplacements(rule.replace.orEmpty(), "scanner.data.rules[$i].replace") }
+    }
+
+    private fun checkReplacements(list: List<Replacement>, where: String) = list.forEachIndexed { i, r ->
+        replacementProblem(r)?.let { throw ConfigException("$where[$i].with: $it") }
+    }
+
+    /**
+     * What is wrong with the text of a regular expression replacement, or `null`: a `$` that names no
+     * group and a `\` at the end would throw at the scan – and only for a code that `find` matches.
+     */
+    private fun replacementProblem(r: Replacement): String? {
+        if (!r.regex) return null
+        val groups = Pattern.compile(r.find).matcher("").groupCount()
+        var i = 0
+        while (i < r.with.length) {
+            when (r.with[i++]) {
+                '\\' -> if (i++ == r.with.length) return "\\ at the end (write \\\\ for a backslash)"
+                '$' -> {
+                    val next = r.with.getOrNull(i)
+                    if (next == '{') {
+                        val end = r.with.indexOf('}', i)
+                        val name = if (end < 0) "" else r.with.substring(i + 1, end)
+                        // `\k<name>` compiles only with a group of that name (Pattern lists them from Android 14 on only).
+                        if (!GROUP_NAME.matches(name) || runCatching { Pattern.compile("${r.find}\\k<$name>") }.isFailure) return "no group \"$name\" in find ($DOLLAR_HINT)"
+                        i = end + 1
+                    } else if (next !in '0'..'9') {
+                        return "$ without the number of a group ($DOLLAR_HINT)"
+                    } else if (next!! - '0' > groups) {
+                        return "no group $next in find ($DOLLAR_HINT)"
+                    }
+                }
+            }
+        }
+        return null
     }
 
     private fun writeReplacements(list: List<Replacement>) = JSONArray().apply {
