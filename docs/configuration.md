@@ -286,6 +286,8 @@ Language of the setup and settings screens and of the keyboard's own texts (scan
 | `fr` | French |
 | `zh-Hans` | Chinese (simplified) |
 
+The headings in the emoji panel come from an Android library and stay in the language of the device.
+
 Also selectable on the device under **Settings → Look → Language**, and as the single option
 `language` of the managed configuration. The letter layout is a separate option
 ([`layout.alphabet`](#layout)). Error messages carry a code (`IK-0101` …) that is the same in
