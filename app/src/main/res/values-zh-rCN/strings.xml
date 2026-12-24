@@ -253,7 +253,7 @@
     <string name="status_enabled">已启用，未选择</string>
     <string name="status_not_enabled">未启用</string>
     <string name="about_privacy">数据与隐私</string>
-    <string name="about_privacy_summary">本软件不会向 ICT Baden 发送任何数据。它没有联网权限。</string>
+    <string name="about_privacy_summary">不会向 ICT Baden 发送任何数据。仅在您点按按钮下载离线听写语言包时联网。</string>
     <string name="about_licence">许可证</string>
     <string name="about_third_party">第三方许可证</string>
     <string name="about_source">源代码</string>
@@ -754,7 +754,7 @@
     <string name="voice_model_delete_title">删除语言包？</string>
     <string name="voice_model_delete_message">删除语言包 %1$s 可释放 %2$s。免费听写以后还需要它。</string>
     <string name="voice_model_download_title">下载语言包？</string>
-    <string name="voice_model_download_message">语言包 %1$s，%2$d MB，来自 %3$s。只下载此文件；您说的和输入的内容绝不会离开设备。</string>
+    <string name="voice_model_download_message">语言包 %1$s，%2$d MB，来自 %3$s。只下载此文件。使用免费离线听写时，所有内容都留在设备上。</string>
     <string name="voice_model_download_metered">设备当前使用移动数据。%1$d MB 建议使用 Wi-Fi。</string>
     <string name="button_download">下载</string>
     <string name="button_delete_pack">删除</string>

@@ -86,7 +86,11 @@ sharing of user content: no. Internet access: only to download a language pack f
 - *Does the app collect or share user data?* **No.** The only network use is the download of a
   language pack of the free offline dictation when the user taps *Download* (an https `GET` of a
   fixed file, no identifiers sent); Google's definition of "collect" (data sent off the device) is
-  not met by it. Audio, typed and recognised text stay on the device. It stores nothing that is typed in other apps; word
+  not met by it. The app itself sends no audio, typed or recognised text. With `typing.voice: "auto"` and
+  no recognition on the device it uses Android's `SpeechRecognizer` with the device's speech service
+  (e.g. Google), which may work online under its own privacy terms: the app never gets the audio, and
+  the dictation panel names the service. Check at each change of the form whether Google still sees it
+  that way. It stores nothing that is typed in other apps; word
   suggestions come from built-in word lists. Only its own configuration, the snippets users enter
   and the words of the personal dictionary are stored on the device
   ([data-and-privacy.md](data-and-privacy.md)).
@@ -103,7 +107,7 @@ keyboards.
 |---|---|
 | `VIBRATE` | Key and scan feedback |
 | `CAMERA` | Scanning barcodes with the camera on devices without a scan engine (`scanner.trigger` `auto` or `camera`). Asked only when the user taps scan (or imports a configuration QR code) the first time. The pictures are decoded on the device and never stored or sent |
-| `RECORD_AUDIO` | Dictation inside the keyboard (`typing.voice`). Only while the dictation panel is open; the audio goes to the device's speech recognition or to the free offline model inside the app (recognised on the device, in memory). It is neither collected, stored nor sent by the app. Data safety: audio is processed on the device / by the device's speech service, not collected ("processed ephemerally") |
+| `RECORD_AUDIO` | Dictation inside the keyboard (`typing.voice`). Only while the dictation panel is open; the audio goes to the device's speech recognition (its speech service may work online) or to the free offline model inside the app (recognised on the device, in memory). It is neither collected, stored nor sent by the app. Data safety: audio is processed on the device / by the device's speech service, not collected ("processed ephemerally") |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Only to download a language pack of the free offline dictation (Vosk model, 41–46 MB) when the user taps *Download*, and to warn before a download over mobile data. No other network code; ML Kit's usage statistics stay disabled (its `datatransport` upload backend is removed from the manifest, checked by `NetworkManifestTest`). Data safety: nothing collected or shared |
 | `NFC` | Typing NFC tags (UID or stored text) into the focused field (`scanner.nfc`). Only while the keyboard is open in a field |
 

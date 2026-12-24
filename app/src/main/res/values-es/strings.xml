@@ -253,7 +253,7 @@
     <string name="status_enabled">Habilitado, no seleccionado</string>
     <string name="status_not_enabled">No habilitado</string>
     <string name="about_privacy">Datos y privacidad</string>
-    <string name="about_privacy_summary">Este software no envía datos a ICT Baden. No tiene permiso de acceso a Internet.</string>
+    <string name="about_privacy_summary">No envía datos a ICT Baden. Internet solo para descargar, al tocar el botón, un paquete de idioma para el dictado sin conexión.</string>
     <string name="about_licence">Licencia</string>
     <string name="about_third_party">Licencias de terceros</string>
     <string name="about_source">Código fuente</string>
@@ -770,7 +770,7 @@
     <string name="voice_model_delete_title">¿Borrar el paquete de idioma?</string>
     <string name="voice_model_delete_message">El paquete de idioma %1$s libera %2$s. El dictado libre lo volverá a necesitar.</string>
     <string name="voice_model_download_title">¿Descargar el paquete de idioma?</string>
-    <string name="voice_model_download_message">Paquete de idioma %1$s, %2$d MB, desde %3$s. Solo se descarga este archivo; lo que dice y escribe nunca sale del dispositivo.</string>
+    <string name="voice_model_download_message">Paquete de idioma %1$s, %2$d MB, desde %3$s. Solo se descarga este archivo. Con el dictado libre sin conexión todo permanece en el dispositivo.</string>
     <string name="voice_model_download_metered">El dispositivo usa ahora datos móviles. Para %1$d MB es mejor el wifi.</string>
     <string name="button_download">Descargar</string>
     <string name="button_delete_pack">Borrar</string>

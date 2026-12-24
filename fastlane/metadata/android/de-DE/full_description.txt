@@ -45,7 +45,7 @@ FÜR SCREENREADER
 • Tasten, Vorschläge und Diktat sind für TalkBack benannt
 
 DATENSCHUTZ VON ANFANG AN
-• Netz nur, um auf Knopfdruck ein Sprachpaket fürs Offline-Diktat zu laden – nichts Getipptes oder Gesprochenes verlässt das Gerät
+• Netz nur, um auf Knopfdruck ein Sprachpaket fürs Offline-Diktat zu laden – die Tastatur selbst sendet nichts Getipptes oder Gesprochenes
 • Nichts, was Sie in anderen Apps tippen, wird gespeichert oder gelernt
 • Kamerabilder werden auf dem Gerät ausgewertet und nicht gespeichert
 • Diktat mit der Spracherkennung des Geräts (deren Sprachdienst arbeitet ggf. online) oder, auf Geräten ohne Google und wenn so eingestellt, mit einem freien Offline-Modell auf dem Gerät

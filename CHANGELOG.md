@@ -4,6 +4,9 @@ Alle wichtigen Änderungen an Industrial Keyboard. Format nach [Keep a Changelog
 
 ## [Unveröffentlicht]
 
+### Geändert
+- **Angaben zum Datenschutz berichtigt:** Einstellungen → Info behauptete seit 2.3 fälschlich, die App habe keine Internet-Berechtigung. Dort steht jetzt, wofür sie da ist: nur für den Download eines Sprachpakets auf Knopfdruck. Store-Texte und Download-Dialog versprechen nicht mehr, dass nichts Gesprochenes das Gerät verlässt: Das gilt für die Tastatur selbst und das freie Offline-Diktat, nicht für den Sprachdienst des Geräts, der online arbeiten kann.
+
 ### Behoben
 - **Autokorrektur lässt Abkürzungen und Codes in Ruhe:** Die Leertaste machte aus `EUR` „ER“, aus `EAN` „AN“ und aus `4711udn` „4711und“. Wörter in Großbuchstaben und Buchstaben, die an einem Code hängen (`4711udn`, `A1/B.udn`), bleiben jetzt stehen; Vorschläge gibt es dafür weiterhin. Klein geschriebene Abkürzungen (`ean`) kann sie nach wie vor korrigieren, siehe [Grenzen](docs/limitations.md).
 - **Autokorrektur ersetzt nur noch einen Tippfehler:** Drei Buchstaben wurden mit der Leertaste zu einem langen anderen Wort, zum Beispiel `fon` zu „Donnerstag“ und `fee` zu „Freitag“. Solche Wörter stehen nur noch als Vorschlag in der Leiste.

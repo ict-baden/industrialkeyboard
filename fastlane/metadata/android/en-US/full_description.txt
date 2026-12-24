@@ -45,7 +45,7 @@ FOR SCREEN READERS
 • Keys, suggestions and dictation are named for TalkBack
 
 PRIVATE BY DESIGN
-• Network only to download a language pack for offline dictation when you tap it – nothing typed or spoken leaves the device
+• Network only to download a language pack for offline dictation when you tap it – the keyboard itself sends nothing you type or say
 • Nothing you type in other apps is stored or learned
 • Camera pictures are processed on the device and not stored
 • Dictation uses the device's speech recognition (its speech service may work online) or, on devices without Google and if set so, a free offline model on the device

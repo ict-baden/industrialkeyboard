@@ -130,7 +130,7 @@ dependencies {
     implementation("io.nayuki:qrcodegen:1.8.0")
     // Text recognition (OCR, issues #19): Google ML Kit with the Latin model inside the APK, offline.
     // Not open source (ML Kit terms); a deliberate decision. Its usage statistics cannot leave the
-    // device: the manifest removes the internet permission ML Kit brings.
+    // device: the manifest removes the upload backend of Google's datatransport (NetworkManifestTest).
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Free offline dictation (issue #24) on devices without a speech recognizer (AOSP): Vosk (Kaldi)
     // with JNA, Apache-2.0. Native libraries for every ABI; the language models are not in the APK

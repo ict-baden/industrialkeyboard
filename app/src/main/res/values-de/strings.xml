@@ -253,7 +253,7 @@
     <string name="status_enabled">Aktiviert, nicht ausgewählt</string>
     <string name="status_not_enabled">Nicht aktiviert</string>
     <string name="about_privacy">Daten und Datenschutz</string>
-    <string name="about_privacy_summary">Diese Software sendet keine Daten an ICT Baden. Sie hat keine Internet-Berechtigung.</string>
+    <string name="about_privacy_summary">Sendet keine Daten an ICT Baden. Internet nur, um auf Knopfdruck ein Sprachpaket für das Offline-Diktat zu laden.</string>
     <string name="about_licence">Lizenz</string>
     <string name="about_third_party">Drittanbieter-Lizenzen</string>
     <string name="about_source">Quellcode</string>
@@ -762,7 +762,7 @@
     <string name="voice_model_delete_title">Sprachpaket löschen?</string>
     <string name="voice_model_delete_message">Das Sprachpaket %1$s gibt %2$s frei. Das freie Diktat braucht es später wieder.</string>
     <string name="voice_model_download_title">Sprachpaket herunterladen?</string>
-    <string name="voice_model_download_message">Sprachpaket %1$s, %2$d MB, von %3$s. Nur diese Datei wird geladen; was Sie sprechen und tippen, verlässt das Gerät nie.</string>
+    <string name="voice_model_download_message">Sprachpaket %1$s, %2$d MB, von %3$s. Nur diese Datei wird geladen. Beim freien Offline-Diktat bleibt alles auf dem Gerät.</string>
     <string name="voice_model_download_metered">Das Gerät nutzt gerade mobile Daten. Für %1$d MB ist WLAN besser.</string>
     <string name="button_download">Herunterladen</string>
     <string name="button_delete_pack">Löschen</string>

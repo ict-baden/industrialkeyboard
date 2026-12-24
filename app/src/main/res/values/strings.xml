@@ -267,7 +267,7 @@
     <string name="status_enabled">Enabled, not selected</string>
     <string name="status_not_enabled">Not enabled</string>
     <string name="about_privacy">Data and privacy</string>
-    <string name="about_privacy_summary">This software sends no data to ICT Baden. It has no internet permission.</string>
+    <string name="about_privacy_summary">Sends no data to ICT Baden. Internet only to download a language pack for offline dictation when you tap the button.</string>
     <string name="about_licence">Licence</string>
     <string name="about_licence_summary" translatable="false">MIT · © 2026 ICT Baden GmbH</string>
     <string name="about_third_party">Third-party licences</string>
@@ -845,7 +845,7 @@
     <string name="voice_model_delete_title">Delete language pack?</string>
     <string name="voice_model_delete_message">The language pack %1$s frees %2$s. The free dictation needs it again later.</string>
     <string name="voice_model_download_title">Download language pack?</string>
-    <string name="voice_model_download_message">Language pack %1$s, %2$d MB, from %3$s. Only this file is loaded; what you say and type never leaves the device.</string>
+    <string name="voice_model_download_message">Language pack %1$s, %2$d MB, from %3$s. Only this file is downloaded. With the free offline dictation everything stays on the device.</string>
     <string name="voice_model_download_metered">The device uses mobile data now. Wi-Fi is better for %1$d MB.</string>
     <string name="button_download">Download</string>
     <string name="button_delete_pack">Delete</string>

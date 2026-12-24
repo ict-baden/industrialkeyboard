@@ -15,8 +15,10 @@ crash reporting, no update check and no account. The app has the internet permis
 purpose only**: to download a language pack of the [free offline dictation](configuration.md#free-offline-dictation)
 when the user taps *Download* (or never, with `typing.voiceModelDownload: false`). That is the
 only network code in the app; it fetches one fixed file over https and sends nothing but the
-request for it ([below](#connections-and-broadcasts)). Audio, typed and recognised text, the
-clipboard, barcodes and the configuration never go to the network.
+request for it ([below](#connections-and-broadcasts)). The keyboard never sends audio, typed or
+recognised text, the clipboard, barcodes or the configuration. One thing to know about **dictation**:
+with `typing.voice: "auto"` the device's own speech service may do the recognition, and that one may
+work online – the panel says so while it does (*Dictation* below).
 
 What you type is passed to the focused app, and **nothing typed in other apps is stored**: there is
 no word learning and no typing history. The clipboard is read only while the keyboard

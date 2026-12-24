@@ -45,7 +45,7 @@ PARA LECTORES DE PANTALLA
 • Las teclas, las sugerencias y el dictado tienen nombres para TalkBack
 
 PRIVACIDAD DESDE EL DISEÑO
-• Red solo para descargar, al tocar, un paquete de idioma del dictado sin conexión; nada escrito o dicho sale del dispositivo
+• Red solo para descargar, al tocar, un paquete de idioma del dictado sin conexión; el teclado mismo no envía nada escrito ni dicho
 • Nada de lo que escribe en otras aplicaciones se guarda ni se aprende
 • Las imágenes de la cámara se procesan en el dispositivo y no se guardan
 • Dictado con el reconocimiento de voz del dispositivo (su servicio puede funcionar en línea) o, sin Google o si se configura, con un modelo libre sin conexión

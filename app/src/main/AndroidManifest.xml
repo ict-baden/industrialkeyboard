@@ -5,16 +5,17 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Camera scan when the device has no scan engine (scanner.trigger auto/camera). -->
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Dictation inside the keyboard (typing.voice); the audio goes to the device's speech recognition
-         or to the free model inside the app (issue #24), never to the network. -->
+    <!-- Dictation inside the keyboard (typing.voice); the audio goes to the device's speech recognition,
+         whose service may work online, or to the free model inside the app (issue #24). The app itself
+         never sends it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- NFC tags into the focused field (scanner.nfc). -->
     <uses-permission android:name="android.permission.NFC" />
 
     <!-- Network ONLY for the language packs of the free dictation (issue #24): downloaded over https
          when the user taps "Download" (or never, with typing.voiceModelDownload: false). The
-         only network code is voice/ModelDownloader.kt; audio, typed and recognised text never leave
-         the device. ACCESS_NETWORK_STATE: the hint before a download over mobile data.
+         only network code is voice/ModelDownloader.kt; it never sends audio, typed or recognised
+         text. ACCESS_NETWORK_STATE: the hint before a download over mobile data.
          ML Kit (OCR) would use these for its usage statistics (datatransport): its upload backend is
          removed below, so its statistics are discarded on the device. -->
     <uses-permission android:name="android.permission.INTERNET" />

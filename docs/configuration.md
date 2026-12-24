@@ -681,8 +681,9 @@ separator, so for example the GTIN (`01…`) and the batch (`10…`) land in two
 
 Where the keyboard scans with the camera, its picture has a switch **Barcode | Text**. In text mode
 the keyboard reads printed text instead of barcodes – serial numbers, batch numbers, best-before
-dates, meter readings. Recognition is Google ML Kit (Latin script) and runs on the device; the
-keyboard has no internet permission, so nothing can leave it.
+dates, meter readings. Recognition is Google ML Kit (Latin script) and runs on the device. Pictures
+and text are not sent; the part of the library that would upload its usage statistics is removed from
+the app ([Data and privacy](data-and-privacy.md#summary)).
 
 | Field | Values | Default | Meaning |
 |---|---|---|---|

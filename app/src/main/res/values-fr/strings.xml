@@ -253,7 +253,7 @@
     <string name="status_enabled">Activé, non sélectionné</string>
     <string name="status_not_enabled">Non activé</string>
     <string name="about_privacy">Données et confidentialité</string>
-    <string name="about_privacy_summary">Ce logiciel n\'envoie aucune donnée à ICT Baden. Il n\'a pas l\'autorisation d\'accéder à Internet.</string>
+    <string name="about_privacy_summary">N’envoie aucune donnée à ICT Baden. Internet uniquement pour télécharger, sur demande, un pack de langue pour la dictée hors ligne.</string>
     <string name="about_licence">Licence</string>
     <string name="about_third_party">Licences tierces</string>
     <string name="about_source">Code source</string>
@@ -770,7 +770,7 @@
     <string name="voice_model_delete_title">Supprimer le pack de langue ?</string>
     <string name="voice_model_delete_message">Le pack de langue %1$s libère %2$s. La dictée libre en aura de nouveau besoin.</string>
     <string name="voice_model_download_title">Télécharger le pack de langue ?</string>
-    <string name="voice_model_download_message">Pack de langue %1$s, %2$d Mo, depuis %3$s. Seul ce fichier est chargé ; ce que vous dites et tapez ne quitte jamais l’appareil.</string>
+    <string name="voice_model_download_message">Pack de langue %1$s, %2$d Mo, depuis %3$s. Seul ce fichier est téléchargé. Avec la dictée libre hors ligne, tout reste sur l’appareil.</string>
     <string name="voice_model_download_metered">L’appareil utilise actuellement les données mobiles. Pour %1$d Mo, le Wi-Fi est préférable.</string>
     <string name="button_download">Télécharger</string>
     <string name="button_delete_pack">Supprimer</string>

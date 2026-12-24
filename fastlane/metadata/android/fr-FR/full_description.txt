@@ -45,7 +45,7 @@ POUR LES LECTEURS D’ÉCRAN
 • Touches, suggestions et dictée sont nommées pour TalkBack
 
 CONFIDENTIALITÉ DÈS LA CONCEPTION
-• Réseau uniquement pour télécharger, sur demande, un pack de langue de la dictée hors ligne ; rien de tapé ou de dit ne quitte l’appareil
+• Réseau uniquement pour télécharger, sur demande, un pack de langue de la dictée hors ligne ; le clavier lui-même n’envoie rien de ce qui est tapé ou dit
 • Rien de ce que vous tapez dans d’autres applications n’est enregistré ni appris
 • Les images de la caméra sont traitées sur l’appareil et ne sont pas enregistrées
 • Dictée avec la reconnaissance vocale de l’appareil (son service peut être en ligne) ou, sans Google ou si configuré, avec un modèle libre hors ligne
