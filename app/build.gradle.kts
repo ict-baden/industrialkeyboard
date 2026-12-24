@@ -104,9 +104,9 @@ kotlin {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.appcompat:appcompat:1.8.0")
-    implementation("androidx.activity:activity-ktx:1.11.0")
+    implementation("androidx.activity:activity-ktx:1.13.1")
     implementation("com.google.android.material:material:1.14.0")
     // ExploreByTouchHelper: screen-reader nodes for the canvas-drawn keys. Already transitive (and in
     // THIRD-PARTY-NOTICES.txt); listed to pin the API in use.
@@ -122,7 +122,12 @@ dependencies {
         exclude(group = "androidx.camera", module = "camera-video")
         exclude(group = "androidx.media3")
     }
-    implementation("io.github.zxing-cpp:android:3.1.1")
+    implementation("io.github.zxing-cpp:android:3.2.2") {
+        // It asks for CameraX 1.6, which has a new camera stack (CameraPipe) and brings Dagger along. The
+        // wrapper only calls methods of ImageProxy that 1.5 has as well, so CameraX stays where it is until
+        // a newer version was tried with real cameras.
+        exclude(group = "androidx.camera")
+    }
     // Emoji panel like Gboard (issue #21). Without emoji2-bundled: its own emoji font (~10 MB) is not
     // needed, Android's font draws the emoji.
     implementation("androidx.emoji2:emoji2-emojipicker:1.7.0") {
@@ -139,6 +144,11 @@ dependencies {
     // but downloaded on request (VoiceModels). At least 0.3.75 (JNA 5.18.1): older builds have 4 KB
     // aligned 64-bit libraries, which Google Play rejects for 16 KB page sizes (targetSdk 35+).
     implementation("com.alphacephei:vosk-android:0.3.75")
+
+    constraints {
+        // Comes with the emoji panel, which asks for 32.0.1.
+        implementation("com.google.guava:guava:33.7.2-android")
+    }
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")

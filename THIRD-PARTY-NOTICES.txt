@@ -4,65 +4,65 @@ THIRD-PARTY NOTICES
 Industrial Keyboard contains the following third-party software. Each part keeps its own licence; the licence text follows below.
 Industrial Keyboard enthält die folgende Software Dritter. Jeder Teil behält seine eigene Lizenz; der Lizenztext folgt unten.
 
-All parts are compiled into the APK (classes.dex, resources and, for zxing-cpp, ML Kit, Vosk and JNA, native libraries
-in lib/ and model files in assets/). Parts 12 and 13 are not open source (see there); everything else is. The speech
+All parts are compiled into the APK (classes.dex, resources and, for CameraX, zxing-cpp, ML Kit, Vosk and JNA, native
+libraries in lib/ and model files in assets/). Parts 12 and 13 are not open source (see there); everything else is. The speech
 models of part 20 are not in the APK; they are downloaded on request.
-Alle Teile sind in die APK einkompiliert (classes.dex, Ressourcen und bei zxing-cpp, ML Kit, Vosk und JNA native
+Alle Teile sind in die APK einkompiliert (classes.dex, Ressourcen und bei CameraX, zxing-cpp, ML Kit, Vosk und JNA native
 Bibliotheken in lib/ und Modelldateien in assets/). Teil 12 und 13 sind nicht quelloffen (siehe dort); alles andere
 ist es. Die Sprachmodelle aus Teil 20 sind nicht in der APK; sie werden auf Anforderung geladen.
+
+The version of every library is in the section "Components" below part 20.
+Die Version jeder Bibliothek steht im Abschnitt "Components" unter Teil 20.
 
 1. AndroidX libraries - Android support libraries (UI, compatibility, lifecycle)
    Source: https://developer.android.com/jetpack/androidx (https://android.googlesource.com/platform/frameworks/support)
    Copyright The Android Open Source Project
    Licence: Apache-2.0 (section A)
-   Versions: activity 1.11.0, activity-ktx 1.11.0, annotation 1.10.0, annotation-experimental 1.4.1,
-   appcompat 1.8.0, appcompat-resources 1.8.0, autofill 1.3.0, camera-camera2 1.5.2, camera-core 1.5.2, camera-lifecycle 1.5.2,
-   camera-view 1.5.2, camera featurecombinationquery 1.5.2, cardview 1.0.0, collection 1.4.2, concurrent-futures 1.1.0,
-   concurrent-futures-ktx 1.1.0,
-   constraintlayout 2.2.1, constraintlayout-core 1.1.1, coordinatorlayout 1.1.0, arch core-common 2.2.0,
-   arch core-runtime 2.2.0, core 1.19.1, core-ktx 1.19.1, core-viewtree 1.0.0, cursoradapter 1.0.0,
-   customview 1.2.0, drawerlayout 1.1.1, dynamicanimation 1.1.0, emoji2 1.7.0, emoji2-emojipicker 1.7.0, emoji2-views-helper 1.7.0, exifinterface 1.3.2,
-   fragment 1.5.4, graphics-shapes 1.0.1, interpolator 1.0.0, lifecycle 2.10.0, loader 1.0.0,
-   profileinstaller 1.4.0, recyclerview 1.2.1, resourceinspection-annotation 1.0.1, savedstate 1.4.0,
-   savedstate-ktx 1.4.0, startup-runtime 1.1.1, tracing 1.2.0, tracing-ktx 1.2.0, transition 1.5.0, vectordrawable 1.1.0,
-   vectordrawable-animated 1.1.0, versionedparcelable 1.1.1, viewpager 1.0.0, viewpager2 1.0.0
+   Components: every library named androidx.* in the section "Components"
 
-2. Material Components for Android 1.14.0 - dialogs, cards, buttons of the settings screens
+   camera-core (CameraX) also contains, compiled into lib/*/libimage_processing_util_jni.so:
+
+   a) libyuv - scaling and conversion of camera pictures
+      Source: https://chromium.googlesource.com/libyuv/libyuv
+      Copyright 2011 The LibYuv Project Authors. All rights reserved.
+      Licence: BSD 3-Clause (section B); the "copyright holder" of its third condition is Google
+
+2. Material Components for Android - dialogs, cards, buttons of the settings screens
    Source: https://github.com/material-components/material-components-android
    Copyright The Android Open Source Project
    Licence: Apache-2.0 (section A)
 
-3. Kotlin standard library 2.4.21
+3. Kotlin standard library
    Source: https://github.com/JetBrains/kotlin
    Copyright 2010-2025 JetBrains s.r.o. and Kotlin Programming Language contributors
    Licence: Apache-2.0 (section A)
 
-4. kotlinx.coroutines 1.9.0 (core, android) - used by AndroidX
+4. kotlinx.coroutines (core, android, guava) - used by AndroidX
    Source: https://github.com/Kotlin/kotlinx.coroutines
    Copyright 2016-2024 JetBrains s.r.o. and contributors
    Licence: Apache-2.0 (section A)
 
-5. JetBrains Java Annotations 23.0.0
+5. JetBrains Java Annotations
    Source: https://github.com/JetBrains/java-annotations
    Copyright 2000-2022 JetBrains s.r.o.
    Licence: Apache-2.0 (section A)
 
-6. Guava ListenableFuture 1.0, Error Prone annotations 2.15.0 - used by AndroidX
-   Source: https://github.com/google/guava, https://github.com/google/error-prone
-   Copyright The Guava Authors, The Error Prone Authors
+6. Guava (guava, failureaccess, listenablefuture), Error Prone annotations, J2ObjC annotations - used by AndroidX
+   Source: https://github.com/google/guava, https://github.com/google/error-prone, https://github.com/google/j2objc
+   Copyright The Guava Authors, The Error Prone Authors, Google Inc.
    Licence: Apache-2.0 (section A)
 
-7. kotlinx.serialization 1.7.3 (core) - used by AndroidX
+7. kotlinx.serialization (core) - used by AndroidX
    Source: https://github.com/Kotlin/kotlinx.serialization
    Copyright 2017-2024 JetBrains s.r.o. and contributors
    Licence: Apache-2.0 (section A)
 
-8. JSpecify 1.0.0 - nullness annotations, used by AndroidX
+8. JSpecify - nullness annotations, used by AndroidX and Guava
    Source: https://github.com/jspecify/jspecify
    Copyright 2022 The JSpecify Authors
    Licence: Apache-2.0 (section A)
 
-9. zxing-cpp 3.1.1 (Android package io.github.zxing-cpp:android) - reading barcodes with the camera
+9. zxing-cpp (Android package io.github.zxing-cpp:android) - reading barcodes with the camera
    Files: lib/*/libzxingcpp_android.so (native library), zxingcpp classes in classes.dex
    Source: https://github.com/zxing-cpp/zxing-cpp
    Copyright 2016 ZXing authors, Copyright 2016 Nu-book Inc., Copyright 2017-2026 Axel Waggershauser and the
@@ -79,43 +79,44 @@ ist es. Die Sprachmodelle aus Teil 20 sind nicht in der APK; sie werden auf Anfo
       Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>
       Licence: section C
 
-10. AutoValue annotations 1.6.3 - used by CameraX
+10. AutoValue annotations - used by CameraX
    Source: https://github.com/google/auto
    Copyright Google LLC
    Licence: Apache-2.0 (section A)
 
-11. QR Code generator library (Java) 1.8.0 (io.nayuki:qrcodegen) - configuration as QR code
+11. QR Code generator library (Java, io.nayuki:qrcodegen) - configuration as QR code
    Source: https://github.com/nayuki/QR-Code-generator
    Copyright (c) Project Nayuki
    Licence: MIT (section D)
 
 12. Google ML Kit Text Recognition - text recognition (OCR) with the camera, Latin model bundled in the app
-   Components: com.google.mlkit:text-recognition 16.0.1, text-recognition-bundled-common 17.0.0, common 18.11.0,
-   vision-common 17.3.0, vision-interfaces 16.3.0; com.google.android.odml:image 1.0.0-beta1
+   Components: com.google.mlkit:text-recognition, text-recognition-bundled-common, common, vision-common,
+   vision-interfaces; com.google.android.gms:play-services-mlkit-text-recognition,
+   play-services-mlkit-text-recognition-common
    Files: lib/*/libmlkit_google_ocr_pipeline.so, assets/mlkit-google-ocr-models/, classes in classes.dex
    Copyright Google LLC
    Licence: NOT open source. Used under the ML Kit Terms of Service, https://developers.google.com/ml-kit/terms
    (which refer to the Google APIs Terms of Service, https://developers.google.com/terms). The keyboard removes
    the upload backend of Android Data Transport (part 14), so ML Kit cannot send usage data from the device.
+   Google lists the open source software inside these libraries, with its licence texts, in the file
+   third_party_licenses.txt of each library (AAR file in https://maven.google.com); the same goes for part 13.
 
 13. Google Play services libraries - used by ML Kit
-   Components: com.google.android.gms:play-services-base 18.5.0, play-services-basement 18.4.0,
-   play-services-tasks 18.2.0, play-services-mlkit-text-recognition 19.0.1,
-   play-services-mlkit-text-recognition-common 19.1.0
+   Components: com.google.android.gms:play-services-base, play-services-basement, play-services-tasks;
+   com.google.android.odml:image
    Copyright Google LLC
    Licence: NOT open source. Android Software Development Kit License,
    https://developer.android.com/studio/terms
 
 14. Firebase components and Android Data Transport - used by ML Kit for its usage statistics (inactive here:
    the "cct" upload backend is removed from the manifest)
-   Components: com.google.firebase:firebase-annotations 16.0.0, firebase-components 16.1.0,
-   firebase-encoders 16.1.0, firebase-encoders-json 17.1.0; com.google.android.datatransport:transport-api 2.2.1,
-   transport-backend-cct 2.3.3, transport-runtime 2.2.6
+   Components: com.google.firebase:firebase-annotations, firebase-components, firebase-encoders,
+   firebase-encoders-json; com.google.android.datatransport:transport-api, transport-backend-cct, transport-runtime
    Source: https://github.com/firebase/firebase-android-sdk
    Copyright Google LLC
    Licence: Apache-2.0 (section A)
 
-15. javax.inject 1 - used by Android Data Transport
+15. javax.inject - used by Android Data Transport
    Source: https://github.com/javax-inject/javax-inject
    Copyright The JSR-330 Expert Group
    Licence: Apache-2.0 (section A)
@@ -132,7 +133,7 @@ ist es. Die Sprachmodelle aus Teil 20 sind nicht in der APK; sie werden auf Anfo
    Copyright Google LLC
    Licence: Apache-2.0 (section A)
 
-18. Vosk 0.3.75 (com.alphacephei:vosk-android) - free offline dictation (issue #24)
+18. Vosk (com.alphacephei:vosk-android) - free offline dictation (issue #24)
    Files: lib/*/libvosk.so (native library with Kaldi and OpenFst compiled in), org.vosk classes in classes.dex
    Source: https://github.com/alphacep/vosk-api (Kaldi: https://github.com/kaldi-asr/kaldi,
    OpenFst: https://www.openfst.org)
@@ -154,7 +155,7 @@ ist es. Die Sprachmodelle aus Teil 20 sind nicht in der APK; sie werden auf Anfo
       The University of California Berkeley, The University of Colorado Denver
       Licence: BSD 3-Clause (section B)
 
-19. Java Native Access (JNA) 5.18.1 (net.java.dev.jna:jna, Android AAR) - used by Vosk to call its native library
+19. Java Native Access (JNA) (net.java.dev.jna:jna, Android AAR) - used by Vosk to call its native library
    Files: lib/*/libjnidispatch.so, com.sun.jna classes in classes.dex
    Source: https://github.com/java-native-access/jna
    Copyright (c) 2007-2025 Timothy Wall, Wayne Meissner and the JNA contributors
@@ -166,6 +167,127 @@ ist es. Die Sprachmodelle aus Teil 20 sind nicht in der APK; sie werden auf Anfo
    https://github.com/ict-baden/industrialkeyboard/releases/tag/voice-models-1
    Copyright Alpha Cephei Inc. and the model authors
    Licence: Apache-2.0 (section A)
+
+Components (checked by the CI)
+Komponenten (von der CI geprüft)
+
+   Every library in the release APK, as group:artifact:version with its licence as SPDX identifier
+   (.github/scripts/check-notices.sh, .github/scripts/sbom.py). "AND" names the licences of code compiled into the
+   library, see its part above. LicenseRef-ML-Kit-Terms: part 12, LicenseRef-Android-SDK-License: part 13.
+   Jede Bibliothek der Release-APK mit Version und Lizenz.
+
+   androidx.activity:activity-ktx:1.13.1  Apache-2.0
+   androidx.activity:activity:1.13.1  Apache-2.0
+   androidx.annotation:annotation-experimental:1.4.1  Apache-2.0
+   androidx.annotation:annotation-jvm:1.10.0  Apache-2.0
+   androidx.annotation:annotation:1.10.0  Apache-2.0
+   androidx.appcompat:appcompat-resources:1.8.0  Apache-2.0
+   androidx.appcompat:appcompat:1.8.0  Apache-2.0
+   androidx.arch.core:core-common:2.2.0  Apache-2.0
+   androidx.arch.core:core-runtime:2.2.0  Apache-2.0
+   androidx.autofill:autofill:1.3.0  Apache-2.0
+   androidx.camera.featurecombinationquery:featurecombinationquery:1.5.2  Apache-2.0
+   androidx.camera:camera-camera2:1.5.2  Apache-2.0
+   androidx.camera:camera-core:1.5.2  Apache-2.0 AND BSD-3-Clause
+   androidx.camera:camera-lifecycle:1.5.2  Apache-2.0
+   androidx.camera:camera-view:1.5.2  Apache-2.0
+   androidx.cardview:cardview:1.0.0  Apache-2.0
+   androidx.collection:collection-jvm:1.4.2  Apache-2.0
+   androidx.collection:collection:1.4.2  Apache-2.0
+   androidx.compose.runtime:runtime-annotation-android:1.9.0  Apache-2.0
+   androidx.compose.runtime:runtime-annotation:1.9.0  Apache-2.0
+   androidx.concurrent:concurrent-futures-ktx:1.1.0  Apache-2.0
+   androidx.concurrent:concurrent-futures:1.1.0  Apache-2.0
+   androidx.constraintlayout:constraintlayout-core:1.1.1  Apache-2.0
+   androidx.constraintlayout:constraintlayout:2.2.1  Apache-2.0
+   androidx.coordinatorlayout:coordinatorlayout:1.1.0  Apache-2.0
+   androidx.core:core-ktx:1.20.0  Apache-2.0
+   androidx.core:core-viewtree:1.0.0  Apache-2.0
+   androidx.core:core:1.20.0  Apache-2.0
+   androidx.cursoradapter:cursoradapter:1.0.0  Apache-2.0
+   androidx.customview:customview:1.2.0  Apache-2.0
+   androidx.drawerlayout:drawerlayout:1.1.1  Apache-2.0
+   androidx.dynamicanimation:dynamicanimation:1.1.0  Apache-2.0
+   androidx.emoji2:emoji2-emojipicker:1.7.0  Apache-2.0
+   androidx.emoji2:emoji2-views-helper:1.7.0  Apache-2.0
+   androidx.emoji2:emoji2:1.7.0  Apache-2.0
+   androidx.exifinterface:exifinterface:1.3.2  Apache-2.0
+   androidx.fragment:fragment:1.5.4  Apache-2.0
+   androidx.graphics:graphics-shapes-android:1.0.1  Apache-2.0
+   androidx.graphics:graphics-shapes:1.0.1  Apache-2.0
+   androidx.interpolator:interpolator:1.0.0  Apache-2.0
+   androidx.lifecycle:lifecycle-common-jvm:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-common:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-livedata-core-ktx:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-livedata-core:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-livedata:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-process:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-runtime-android:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-runtime-ktx-android:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-runtime-ktx:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-runtime:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-viewmodel-android:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-viewmodel-savedstate:2.10.0  Apache-2.0
+   androidx.lifecycle:lifecycle-viewmodel:2.10.0  Apache-2.0
+   androidx.loader:loader:1.0.0  Apache-2.0
+   androidx.navigationevent:navigationevent-android:1.0.0  Apache-2.0
+   androidx.navigationevent:navigationevent:1.0.0  Apache-2.0
+   androidx.profileinstaller:profileinstaller:1.4.0  Apache-2.0
+   androidx.recyclerview:recyclerview:1.2.1  Apache-2.0
+   androidx.resourceinspection:resourceinspection-annotation:1.0.1  Apache-2.0
+   androidx.savedstate:savedstate-android:1.4.0  Apache-2.0
+   androidx.savedstate:savedstate-ktx:1.4.0  Apache-2.0
+   androidx.savedstate:savedstate:1.4.0  Apache-2.0
+   androidx.startup:startup-runtime:1.1.1  Apache-2.0
+   androidx.tracing:tracing-ktx:1.2.0  Apache-2.0
+   androidx.tracing:tracing:1.2.0  Apache-2.0
+   androidx.transition:transition:1.5.0  Apache-2.0
+   androidx.vectordrawable:vectordrawable-animated:1.1.0  Apache-2.0
+   androidx.vectordrawable:vectordrawable:1.1.0  Apache-2.0
+   androidx.versionedparcelable:versionedparcelable:1.1.1  Apache-2.0
+   androidx.viewpager2:viewpager2:1.0.0  Apache-2.0
+   androidx.viewpager:viewpager:1.0.0  Apache-2.0
+   com.alphacephei:vosk-android:0.3.75  Apache-2.0 AND BSD-3-Clause
+   com.google.android.datatransport:transport-api:2.2.1  Apache-2.0
+   com.google.android.datatransport:transport-backend-cct:2.3.3  Apache-2.0
+   com.google.android.datatransport:transport-runtime:2.2.6  Apache-2.0
+   com.google.android.gms:play-services-base:18.5.0  LicenseRef-Android-SDK-License
+   com.google.android.gms:play-services-basement:18.4.0  LicenseRef-Android-SDK-License
+   com.google.android.gms:play-services-mlkit-text-recognition-common:19.1.0  LicenseRef-ML-Kit-Terms
+   com.google.android.gms:play-services-mlkit-text-recognition:19.0.1  LicenseRef-ML-Kit-Terms
+   com.google.android.gms:play-services-tasks:18.2.0  LicenseRef-Android-SDK-License
+   com.google.android.material:material:1.14.0  Apache-2.0
+   com.google.android.odml:image:1.0.0-beta1  LicenseRef-Android-SDK-License
+   com.google.auto.value:auto-value-annotations:1.6.3  Apache-2.0
+   com.google.errorprone:error_prone_annotations:2.50.0  Apache-2.0
+   com.google.firebase:firebase-annotations:16.0.0  Apache-2.0
+   com.google.firebase:firebase-components:16.1.0  Apache-2.0
+   com.google.firebase:firebase-encoders-json:17.1.0  Apache-2.0
+   com.google.firebase:firebase-encoders:16.1.0  Apache-2.0
+   com.google.guava:failureaccess:1.0.3  Apache-2.0
+   com.google.guava:guava:33.7.2-android  Apache-2.0
+   com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava  Apache-2.0
+   com.google.j2objc:j2objc-annotations:3.1  Apache-2.0
+   com.google.mlkit:common:18.11.0  LicenseRef-ML-Kit-Terms
+   com.google.mlkit:text-recognition-bundled-common:17.0.0  LicenseRef-ML-Kit-Terms
+   com.google.mlkit:text-recognition:16.0.1  LicenseRef-ML-Kit-Terms
+   com.google.mlkit:vision-common:17.3.0  LicenseRef-ML-Kit-Terms
+   com.google.mlkit:vision-interfaces:16.3.0  LicenseRef-ML-Kit-Terms
+   io.github.zxing-cpp:android:3.2.2  Apache-2.0 AND BSD-3-Clause AND MIT
+   io.nayuki:qrcodegen:1.8.0  MIT
+   javax.inject:javax.inject:1  Apache-2.0
+   net.java.dev.jna:jna:5.18.1  LGPL-2.1-or-later OR Apache-2.0
+   org.jetbrains.kotlin:kotlin-stdlib:2.4.21  Apache-2.0
+   org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0  Apache-2.0
+   org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0  Apache-2.0
+   org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0  Apache-2.0
+   org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.9.0  Apache-2.0
+   org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3  Apache-2.0
+   org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3  Apache-2.0
+   org.jetbrains:annotations:23.0.0  Apache-2.0
+   org.jspecify:jspecify:1.0.1  Apache-2.0
 
 -------------------------------------------------------------------------------
 A. Apache License, Version 2.0
