@@ -71,6 +71,10 @@ class EmojiPanelView(context: Context) : LinearLayout(context) {
         }
         picker = view
         pickerHost.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    /** Names of the buttons for screen readers, in the keyboard's language. */
+    fun describe() {
         val localized = AppLanguage.localized(context)
         backspace.contentDescription = localized.getString(R.string.emoji_backspace)
         abc.contentDescription = localized.getString(R.string.emoji_back)

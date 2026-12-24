@@ -94,7 +94,7 @@ class ScanPadView(context: Context) : View(context) {
     }
 
     /** "<title>. <hint>", the same texts the pad draws; the live region announces "Scanning …". */
-    private fun describe() {
+    fun describe() {
         contentDescription = "${title()}. ${hint()}"
     }
 

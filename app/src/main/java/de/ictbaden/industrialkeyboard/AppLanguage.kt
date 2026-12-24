@@ -8,6 +8,7 @@ import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import de.ictbaden.industrialkeyboard.config.Languages
+import java.util.Locale
 
 /**
  * Applies the configured `language`: `auto` follows the device,
@@ -21,8 +22,9 @@ object AppLanguage {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Directly: AppCompat forwards to the LocaleManager only once an activity exists, but the
             // keyboard service and the MDM often change the language without one.
-            val manager = context.getSystemService(LocaleManager::class.java) ?: return
             val wanted = if (language == Languages.AUTO) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(language)
+            configured = if (wanted.isEmpty) null else wanted[0]
+            val manager = context.getSystemService(LocaleManager::class.java) ?: return
             if (manager.applicationLocales.toLanguageTags() != wanted.toLanguageTags()) manager.applicationLocales = wanted
             return
         }
@@ -33,24 +35,27 @@ object AppLanguage {
     }
 
     /**
-     * Context for texts drawn by the input method. From Android 13 the system applies the app
-     * language to every component; before, AppCompat only switches activities, so the keyboard
-     * service asks for a localized context.
+     * Context for texts drawn by the input method. Neither AppCompat (before Android 13) nor the system
+     * gives an input method the app language, only activities have it: its process stays in the language
+     * of the device. So the keyboard service asks for a localized context.
      */
     fun localized(context: Context): Context {
-        // First: from Android 13 AppCompat asks the LocaleManager (a call to the system) – the render
-        // path uses this on every keystroke.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return context
-        val locales = AppCompatDelegate.getApplicationLocales()
-        if (locales.isEmpty) return context
+        // From Android 13 AppCompat would ask the LocaleManager (a call to the system) – the render path
+        // uses this on every keystroke.
+        val locale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) configured else AppCompatDelegate.getApplicationLocales().takeUnless { it.isEmpty }?.get(0)
+        if (locale == null || context.resources.configuration.locales[0] == locale) return context
         // The scan pad asks on every frame while scanning: reuse the last one.
-        cached?.let { (base, tags, localized) -> if (base === context && tags == locales.toLanguageTags()) return localized }
-        val config = Configuration(context.resources.configuration).apply { setLocale(locales[0]) }
-        return context.createConfigurationContext(config).also { cached = Triple(context, locales.toLanguageTags(), it) }
+        cached?.let { (base, language, localized) -> if (base === context && language == locale) return localized }
+        val config = Configuration(context.resources.configuration).apply { setLocale(locale) }
+        return context.createConfigurationContext(config).also { cached = Triple(context, locale, it) }
     }
 
+    /** The language of the last [apply], `null` = that of the device; only used from Android 13. */
     @Volatile
-    private var cached: Triple<Context, String, Context>? = null
+    private var configured: Locale? = null
+
+    @Volatile
+    private var cached: Triple<Context, Locale, Context>? = null
 
     /** Translated by machine, marked as such until native speakers have proofread them. */
     val MACHINE_TRANSLATED = setOf("es", "fr", "zh-Hans")

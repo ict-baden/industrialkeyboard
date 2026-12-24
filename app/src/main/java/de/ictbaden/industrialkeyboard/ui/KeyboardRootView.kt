@@ -168,7 +168,7 @@ class KeyboardRootView(context: Context, headroomDp: Float = 76f) : FrameLayout(
     private var navigationInset = 0
 
     /** Language the pane titles were set in (they change only with it, not per key). */
-    private var paneTitleLanguage: String? = null
+    private var describedIn: String? = null
 
     init {
         clipChildren = false
@@ -251,12 +251,18 @@ class KeyboardRootView(context: Context, headroomDp: Float = 76f) : FrameLayout(
         panel.announceForAccessibility(text)
     }
 
-    /** TalkBack says a panel's title when it appears; set before it is shown. */
-    private fun paneTitles() {
+    /**
+     * Texts for TalkBack that stay until the language changes. It says a panel's title when the panel
+     * appears: set before it is shown.
+     */
+    private fun describePanels() {
         val res = AppLanguage.localized(context)
         val language = res.resources.configuration.locales.toLanguageTags()
-        if (language == paneTitleLanguage) return
-        paneTitleLanguage = language
+        if (language == describedIn) return
+        describedIn = language
+        scanPad.describe()
+        emojiPanel.describe()
+        listOf(oneHandedLeft, oneHandedRight).forEach { it.describe() }
         ViewCompat.setAccessibilityPaneTitle(emojiPanel, res.getString(R.string.a11y_emoji))
         ViewCompat.setAccessibilityPaneTitle(voicePanel, res.getString(R.string.a11y_dictation))
         ViewCompat.setAccessibilityPaneTitle(featuresScroll, res.getString(R.string.a11y_more_features))
@@ -284,7 +290,7 @@ class KeyboardRootView(context: Context, headroomDp: Float = 76f) : FrameLayout(
     fun render(state: RenderState) {
         val previous = this.state
         this.state = state
-        paneTitles()
+        describePanels()
         val p = state.palette
         panel.setBackgroundColor(p.background)
         overlay.palette = p

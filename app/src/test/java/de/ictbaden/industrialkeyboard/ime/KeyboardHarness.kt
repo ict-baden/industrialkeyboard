@@ -28,9 +28,11 @@ import android.view.inputmethod.InputMethodSubtype
 import androidx.camera.core.CameraXConfig
 import androidx.core.view.isVisible
 import androidx.test.core.app.ApplicationProvider
+import de.ictbaden.industrialkeyboard.AppLanguage
 import de.ictbaden.industrialkeyboard.config.Alphabet
 import de.ictbaden.industrialkeyboard.config.ConfigJson
 import de.ictbaden.industrialkeyboard.config.ConfigStore
+import de.ictbaden.industrialkeyboard.config.Languages
 import de.ictbaden.industrialkeyboard.config.Symbology
 import de.ictbaden.industrialkeyboard.layout.Key
 import de.ictbaden.industrialkeyboard.layout.KeyOutput
@@ -76,7 +78,11 @@ class KeyboardHarness {
         // Without it the trigger "camera" does not exist, and the picture would close for that reason.
         shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
         ConfigStore.reset()
-        config?.let { json -> ConfigStore.get(app).update { ConfigJson.parse(json) } }
+        val store = ConfigStore.get(app)
+        config?.let { json -> store.update { ConfigJson.parse(json) } }
+        // As in KeyboardApp, for the new store and for NoCameraApp.
+        AppLanguage.apply(app, store.config.language)
+        store.addListener { AppLanguage.apply(app, it.language) }
         controller = Robolectric.buildService(KeyboardService::class.java).create()
         service = controller.get()
         // What the system does over the binder: a token for the window, and the request to show it.
@@ -248,6 +254,7 @@ class KeyboardHarness {
         Alphabet.subtypeLocale = null
         ShadowSpeechRecognizer.reset()
         ConfigStore.reset()
+        AppLanguage.apply(app, Languages.AUTO)
     }
 
     /** A field that reports each change of its selection like a TextView and deletes on ⌫. */

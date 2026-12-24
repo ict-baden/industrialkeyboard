@@ -8,7 +8,6 @@ import android.view.Gravity
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import de.ictbaden.industrialkeyboard.AppLanguage
 import de.ictbaden.industrialkeyboard.R
 
@@ -25,8 +24,8 @@ class OneHandedColumn(context: Context) : LinearLayout(context) {
             tint()
         }
 
-    private val swap = button(R.drawable.kb_swap, R.string.one_handed_swap) { onSwap?.invoke() }
-    private val full = button(R.drawable.kb_fullwidth, R.string.one_handed_full) { onFull?.invoke() }
+    private val swap = button(R.drawable.kb_swap) { onSwap?.invoke() }
+    private val full = button(R.drawable.kb_fullwidth) { onFull?.invoke() }
 
     init {
         orientation = VERTICAL
@@ -36,12 +35,18 @@ class OneHandedColumn(context: Context) : LinearLayout(context) {
         tint()
     }
 
-    private fun button(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) = ImageView(context).apply {
+    private fun button(@DrawableRes icon: Int, onClick: () -> Unit) = ImageView(context).apply {
         setImageResource(icon)
         scaleType = ImageView.ScaleType.CENTER
-        contentDescription = AppLanguage.localized(context).getString(label)
         isClickable = true
         setOnClickListener { onClick() }
+    }
+
+    /** Names of the buttons for screen readers, in the keyboard's language. */
+    fun describe() {
+        val localized = AppLanguage.localized(context)
+        swap.contentDescription = localized.getString(R.string.one_handed_swap)
+        full.contentDescription = localized.getString(R.string.one_handed_full)
     }
 
     private fun tint() {

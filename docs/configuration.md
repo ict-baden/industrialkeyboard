@@ -275,7 +275,7 @@ when the camera scans, `appearance.modifierRow`, `functionModifiers`, `symbolHin
 
 ## `language`
 
-Language of the setup and settings screens and of the scan pad:
+Language of the setup and settings screens and of the keyboard's own texts (scan pad, camera, ⊞ tiles, messages):
 
 | Value | Language |
 |---|---|
