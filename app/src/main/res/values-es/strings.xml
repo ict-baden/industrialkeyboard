@@ -62,7 +62,7 @@
     <string name="key_numeric_p3">Teclado numérico, columna izquierda, fila 3</string>
     <string name="key_numeric_p4">Teclado numérico, columna izquierda, fila 4</string>
     <string name="macro_hint">Texto o tokens</string>
-    <string name="macro_helper">Ejemplos: -   {TAB}   OK{ENTER}   {F1}   {SCAN}   {U+00E4}</string>
+    <string name="macro_helper">Ejemplos: -   {TAB}   OK{ENTER}   {F1}   {RCTRL}   {ALTGR+Q}   {SCAN}   {U+00E4}</string>
     <string name="macro_empty">Introduzca un carácter o un token</string>
     <string name="macro_invalid">No válido: %1$s</string>
 
@@ -655,6 +655,14 @@
     <string name="a11y_key_print">Imprimir pantalla</string>
     <string name="a11y_key_pause">Pausa</string>
     <string name="a11y_key_menu">Menú</string>
+    <string name="a11y_key_scroll_lock">Bloqueo de desplazamiento</string>
+    <string name="a11y_key_num_lock">Bloqueo numérico</string>
+    <string name="a11y_key_num_enter">Intro, teclado numérico</string>
+    <string name="a11y_key_num_plus">Más, teclado numérico</string>
+    <string name="a11y_key_num_minus">Menos, teclado numérico</string>
+    <string name="a11y_key_left_ctrl">Ctrl izquierda</string>
+    <string name="a11y_key_right_ctrl">Ctrl derecha</string>
+    <string name="a11y_key_alt_gr">Alt Gr</string>
     <string name="section_accessibility">Accesibilidad</string>
     <string name="lift_to_type">Escribir al levantar el dedo</string>
     <string name="lift_to_type_summary">Con TalkBack: el teclado escribe la tecla al levantar el dedo. Desactivado: decide la preferencia de escritura de TalkBack</string>

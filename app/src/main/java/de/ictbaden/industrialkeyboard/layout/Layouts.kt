@@ -423,7 +423,7 @@ object Layouts {
 
     private fun macroKey(macro: String, label: String?, width: Float, style: KeyStyle): Key {
         val steps = runCatching { Macro.parse(macro) }.getOrElse { listOf(MacroStep.Text(macro)) }
-        // {CTRL}, {ALT} or {WIN} alone: a sticky modifier key.
+        // {CTRL}, {ALT} or {WIN} alone: a sticky modifier key. Not {LCTRL}, whose step has a meta state.
         (steps.singleOrNull() as? MacroStep.Key)?.takeIf { it.meta == 0 }?.let { ModifierKey.byKeyCode(it.keyCode) }?.let { modifier ->
             return modifierKey(modifier, width, style).copy(label = label ?: modifier.label)
         }

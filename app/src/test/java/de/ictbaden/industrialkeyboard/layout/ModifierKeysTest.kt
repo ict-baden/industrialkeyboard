@@ -12,6 +12,7 @@ import de.ictbaden.industrialkeyboard.ime.KeyboardRenderer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Ctrl, Win and Alt for remote desktop: chords, macros and layouts. */
@@ -34,6 +35,52 @@ class ModifierKeysTest {
             ),
             KeyChords.events(KeyEvent.KEYCODE_FORWARD_DEL, ctrl or alt),
         )
+    }
+
+    @Test
+    fun `AltGr and right Ctrl press the right key, not the left one`() {
+        val altGr = KeyEvent.META_ALT_ON or KeyEvent.META_ALT_RIGHT_ON
+        assertEquals(
+            listOf(
+                ChordEvent(true, KeyEvent.KEYCODE_ALT_RIGHT, altGr),
+                ChordEvent(true, KeyEvent.KEYCODE_Q, altGr),
+                ChordEvent(false, KeyEvent.KEYCODE_Q, altGr),
+                ChordEvent(false, KeyEvent.KEYCODE_ALT_RIGHT, 0),
+            ),
+            chord("{ALTGR+Q}"),
+        )
+        val rightCtrl = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_RIGHT_ON
+        assertEquals(
+            listOf(ChordEvent(true, KeyEvent.KEYCODE_CTRL_RIGHT, rightCtrl), ChordEvent(false, KeyEvent.KEYCODE_CTRL_RIGHT, rightCtrl)),
+            chord("{RCTRL}"),
+        )
+        // The other way round, too: nothing right in what the left keys send.
+        for (macro in listOf("{CTRL+C}", "{ALT+F4}", "{WIN+R}", "{CTRL+ALT+DEL}")) {
+            assertEquals(macro, emptyList<Int>(), chord(macro).map { it.keyCode }.filter { it == KeyEvent.KEYCODE_CTRL_RIGHT || it == KeyEvent.KEYCODE_ALT_RIGHT })
+        }
+    }
+
+    @Test
+    fun `the left and the right key together share their meta state until both are up`() {
+        // Ctrl armed on the keyboard, then a key {RCTRL}.
+        val rightCtrl = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_RIGHT_ON
+        assertEquals(
+            listOf(
+                ChordEvent(true, KeyEvent.KEYCODE_CTRL_LEFT, ctrl),
+                ChordEvent(true, KeyEvent.KEYCODE_CTRL_RIGHT, ctrl or rightCtrl),
+                ChordEvent(false, KeyEvent.KEYCODE_CTRL_RIGHT, ctrl or rightCtrl),
+                ChordEvent(false, KeyEvent.KEYCODE_CTRL_LEFT, 0),
+            ),
+            KeyChords.events(KeyEvent.KEYCODE_CTRL_RIGHT, rightCtrl or ctrl),
+        )
+        val both = KeyChords.events(KeyEvent.KEYCODE_X, rightCtrl or ctrl)
+        assertEquals(ChordEvent(false, KeyEvent.KEYCODE_CTRL_RIGHT, ctrl), both[4])
+        assertEquals(ChordEvent(false, KeyEvent.KEYCODE_CTRL_LEFT, 0), both[5])
+    }
+
+    private fun chord(macro: String): List<ChordEvent> {
+        val key = Macro.parse(macro).single() as MacroStep.Key
+        return KeyChords.events(key.keyCode, key.meta)
     }
 
     @Test
@@ -143,6 +190,8 @@ class ModifierKeysTest {
         )
         assertEquals(KeyOutput.Modifier(ModifierKey.CTRL), custom.rows[0].keys[0].output)
         assertEquals("Strg", custom.rows[0].keys[0].label)
+        val sides = Layouts.custom(CustomLayout("5250", "5250", listOf(listOf(CustomKey("", "{LCTRL}"), CustomKey("", "{RCTRL}"), CustomKey("", "{ALTGR}")))))
+        sides.rows[0].keys.forEach { assertTrue("${it.label} is pressed at once", it.output is KeyOutput.Macro) }
         assertEquals(KeyOutput.Macro(listOf(MacroStep.Key(KeyEvent.KEYCODE_ESCAPE, ctrl or KeyEvent.META_SHIFT_ON))), custom.rows[0].keys[1].output)
     }
 

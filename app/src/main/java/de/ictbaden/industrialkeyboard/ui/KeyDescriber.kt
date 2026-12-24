@@ -10,6 +10,7 @@ import de.ictbaden.industrialkeyboard.config.Alphabet
 import de.ictbaden.industrialkeyboard.config.QuickToggle
 import de.ictbaden.industrialkeyboard.config.Tabs
 import de.ictbaden.industrialkeyboard.layout.EditAction
+import de.ictbaden.industrialkeyboard.layout.HeldKey
 import de.ictbaden.industrialkeyboard.layout.Key
 import de.ictbaden.industrialkeyboard.layout.KeyCommand
 import de.ictbaden.industrialkeyboard.layout.KeyIcon
@@ -195,7 +196,7 @@ class KeyDescriber(private val context: Context) {
         val step = steps.singleOrNull()
         if (generated && step != null) {
             when (step) {
-                is MacroStep.Key -> if (step.meta == 0) keyName(step.keyCode)?.let { return s(it) }
+                is MacroStep.Key -> (if (step.meta == 0) keyName(step.keyCode) else Macro.sideKey(step)?.let(::sideKeyName))?.let { return s(it) }
                 is MacroStep.Command -> return commandName(step.command)
                 is MacroStep.ShowTab -> return tabName(step.tab, null)
                 is MacroStep.Toggle -> return s(toggleName(step.toggle))
@@ -217,6 +218,11 @@ class KeyDescriber(private val context: Context) {
         KeyEvent.KEYCODE_SYSRQ -> R.string.a11y_key_print
         KeyEvent.KEYCODE_BREAK -> R.string.a11y_key_pause
         KeyEvent.KEYCODE_MENU -> R.string.a11y_key_menu
+        KeyEvent.KEYCODE_SCROLL_LOCK -> R.string.a11y_key_scroll_lock
+        KeyEvent.KEYCODE_NUM_LOCK -> R.string.a11y_key_num_lock
+        KeyEvent.KEYCODE_NUMPAD_ENTER -> R.string.a11y_key_num_enter
+        KeyEvent.KEYCODE_NUMPAD_ADD -> R.string.a11y_key_num_plus
+        KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> R.string.a11y_key_num_minus
         KeyEvent.KEYCODE_TAB -> R.string.a11y_tab_key
         KeyEvent.KEYCODE_ENTER -> R.string.a11y_enter
         KeyEvent.KEYCODE_DEL -> R.string.a11y_backspace
@@ -226,6 +232,15 @@ class KeyDescriber(private val context: Context) {
         KeyEvent.KEYCODE_DPAD_UP -> R.string.a11y_arrow_up
         KeyEvent.KEYCODE_DPAD_DOWN -> R.string.a11y_arrow_down
         else -> null
+    }
+
+    /** `{LCTRL}`, `{RCTRL}`, `{ALTGR}`; the sticky keys keep their label. */
+    @StringRes
+    private fun sideKeyName(key: HeldKey): Int? = when (key) {
+        HeldKey.CTRL -> R.string.a11y_key_left_ctrl
+        HeldKey.RIGHT_CTRL -> R.string.a11y_key_right_ctrl
+        HeldKey.ALT_GR -> R.string.a11y_key_alt_gr
+        HeldKey.WIN, HeldKey.ALT -> null
     }
 
     private fun commandName(command: KeyCommand): String = s(

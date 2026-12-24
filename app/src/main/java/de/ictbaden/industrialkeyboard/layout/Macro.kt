@@ -29,7 +29,8 @@ enum class KeyCommand { SCAN, HIDE, SETTINGS, NEXT_KEYBOARD, TEXT_EDIT }
  *
  * Key combinations join modifiers and one key with `+`: `{CTRL+C}`, `{ALT+F4}`, `{WIN+R}`,
  * `{CTRL+ALT+END}`. `{CTRL}`, `{ALT}` and `{WIN}` alone press that key; a key whose whole macro is
- * one of them becomes a sticky modifier key.
+ * one of them becomes a sticky modifier key. `{LCTRL}`, `{RCTRL}` and `{ALTGR}` never do: terminal
+ * emulators use them like any other key (right Ctrl sends the screen).
  */
 object Macro {
 
@@ -62,7 +63,20 @@ object Macro {
         put("PRINT", KeyEvent.KEYCODE_SYSRQ)
         put("PAUSE", KeyEvent.KEYCODE_BREAK)
         put("MENU", KeyEvent.KEYCODE_MENU)
+        put("SCROLL-LOCK", KeyEvent.KEYCODE_SCROLL_LOCK)
+        put("NUM-LOCK", KeyEvent.KEYCODE_NUM_LOCK)
+        // No digits of the number pad: without the Num Lock state of a real keyboard Android takes them for arrows.
+        put("NUM-ENTER", KeyEvent.KEYCODE_NUMPAD_ENTER)
+        put("NUM-PLUS", KeyEvent.KEYCODE_NUMPAD_ADD)
+        put("NUM-MINUS", KeyEvent.KEYCODE_NUMPAD_SUBTRACT)
     }
+
+    /** Ctrl and Alt by side, pressed alone: with their own meta state, as [KeyChords.events] sends them. */
+    private val SIDE_KEYS: Map<String, MacroStep.Key> =
+        mapOf("LCTRL" to HeldKey.CTRL, "RCTRL" to HeldKey.RIGHT_CTRL, "ALTGR" to HeldKey.ALT_GR).mapValues { (_, key) -> MacroStep.Key(key.keyCode, key.meta) }
+
+    /** The key [step] presses alone if it is `{LCTRL}`, `{RCTRL}` or `{ALTGR}`. */
+    fun sideKey(step: MacroStep.Key): HeldKey? = if (step in SIDE_KEYS.values) HeldKey.entries.first { it.keyCode == step.keyCode } else null
 
     /** Modifiers allowed before `+` in a key combination. */
     private val COMBO_MODIFIERS: Map<String, Int> = mapOf(
@@ -72,7 +86,7 @@ object Macro {
         "WIN" to ModifierKey.WIN.meta,
         "META" to ModifierKey.WIN.meta,
         "SHIFT" to KeyEvent.META_SHIFT_ON,
-    )
+    ) + SIDE_KEYS.mapValues { (_, key) -> key.meta }
 
     /**
      * Android has key codes for F13–F24 only from Android 16 on, so F13–F24 are sent as Shift + F1…F12 on
@@ -116,7 +130,12 @@ object Macro {
         KeyEvent.KEYCODE_SYSRQ to "Print",
         KeyEvent.KEYCODE_BREAK to "Pause",
         KeyEvent.KEYCODE_MENU to "Menu",
-    ) + ModifierKey.entries.associate { it.keyCode to it.label } +
+        KeyEvent.KEYCODE_SCROLL_LOCK to "ScrLk",
+        KeyEvent.KEYCODE_NUM_LOCK to "NumLk",
+        KeyEvent.KEYCODE_NUMPAD_ENTER to "Num Enter",
+        KeyEvent.KEYCODE_NUMPAD_ADD to "Num +",
+        KeyEvent.KEYCODE_NUMPAD_SUBTRACT to "Num −",
+    ) + HeldKey.entries.associate { it.keyCode to it.label } +
         ('A'..'Z').associate { (KeyEvent.KEYCODE_A + (it - 'A')) to it.toString() } +
         ('0'..'9').associate { (KeyEvent.KEYCODE_0 + (it - '0')) to it.toString() }
 
@@ -171,6 +190,7 @@ object Macro {
                     flush()
                     steps += when {
                         token in KEYS -> MacroStep.Key(KEYS.getValue(token))
+                        token in SIDE_KEYS -> SIDE_KEYS.getValue(token)
                         token in SHIFTED_F_KEYS -> MacroStep.Key(SHIFTED_F_KEYS.getValue(token), KeyEvent.META_SHIFT_ON)
                         token in COMMANDS -> MacroStep.Command(COMMANDS.getValue(token))
                         '+' in token -> combo(written)
@@ -246,13 +266,15 @@ object Macro {
         }
     }
 
-    /** "Ctrl+Alt+End", "F13", "Tab" … */
+    /** "Ctrl+Alt+End", "AltGr+Q", "F13", "Tab" … */
     fun keyName(step: MacroStep.Key): String {
+        // Not "Ctrl": that is the sticky key of {CTRL}.
+        if (sideKey(step) == HeldKey.CTRL) return "L Ctrl"
         functionKeyName(step)?.let { name ->
             val others = step.meta and KeyEvent.META_SHIFT_ON.inv()
-            return (ModifierKey.of(others).map { it.label } + name).joinToString("+")
+            return (HeldKey.of(others).map { it.label } + name).joinToString("+")
         }
-        val modifiers = ModifierKey.of(step.meta).filter { it.keyCode != step.keyCode }.map { it.label } +
+        val modifiers = HeldKey.of(step.meta).filter { it.keyCode != step.keyCode }.map { it.label } +
             listOfNotNull("Shift".takeIf { step.meta and KeyEvent.META_SHIFT_ON != 0 })
         return (modifiers + (NAMES[step.keyCode] ?: "Key ${step.keyCode}")).joinToString("+")
     }
@@ -268,6 +290,7 @@ object Macro {
         val last = parts.last()
         val key = when {
             last in KEYS -> MacroStep.Key(KEYS.getValue(last))
+            last in SIDE_KEYS -> SIDE_KEYS.getValue(last)
             last in SHIFTED_F_KEYS -> MacroStep.Key(SHIFTED_F_KEYS.getValue(last), KeyEvent.META_SHIFT_ON)
             last == "SPACE" -> MacroStep.Key(KeyEvent.KEYCODE_SPACE)
             last.length == 1 && (last[0] in 'A'..'Z' || last[0] in '0'..'9') -> KeyChords.keyFor(last[0].lowercaseChar())!!

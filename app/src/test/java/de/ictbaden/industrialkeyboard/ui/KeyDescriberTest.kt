@@ -5,6 +5,8 @@ import android.view.inputmethod.EditorInfo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.ictbaden.industrialkeyboard.config.Alphabet
+import de.ictbaden.industrialkeyboard.config.CustomKey
+import de.ictbaden.industrialkeyboard.config.CustomLayout
 import de.ictbaden.industrialkeyboard.config.KeySettings
 import de.ictbaden.industrialkeyboard.config.KeyboardConfig
 import de.ictbaden.industrialkeyboard.config.ProgrammableKey
@@ -146,6 +148,18 @@ class KeyDescriberTest {
         assertEquals("Bild auf", describer.describe(pgUp, KeyDescriber.KeyContext()))
         val own = Key(label = "Buchen", output = KeyOutput.Macro(Macro.parse("{PGUP}")))
         assertEquals("Buchen", describer.describe(own, KeyDescriber.KeyContext()))
+    }
+
+    @Test
+    fun `keys of a PC keyboard get spoken names`() {
+        val names = mapOf(
+            "{NUM-ENTER}" to "Eingabe, Ziffernblock", "{NUM-PLUS}" to "Plus, Ziffernblock", "{NUM-MINUS}" to "Minus, Ziffernblock",
+            "{SCROLL-LOCK}" to "Rollen", "{NUM-LOCK}" to "Num-Taste", "{LCTRL}" to "Strg links", "{RCTRL}" to "Strg rechts", "{ALTGR}" to "Alt Gr", "{ALTGR+Q}" to "AltGr+Q",
+        )
+        names.forEach { (macro, name) ->
+            val key = Layouts.custom(CustomLayout("pc", "PC", listOf(listOf(CustomKey("", macro))))).rows[0].keys[0]
+            assertEquals(macro, name, describer.describe(key, KeyDescriber.KeyContext()))
+        }
     }
 
     @Test

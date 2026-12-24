@@ -10,8 +10,8 @@
       "id": "host",
       "label": "Host",
       "rows": [
-        [ { "label": "Field exit", "output": "{TAB}", "width": 1.5, "style": "function" }, "{F13}", "{F14}", "{F15}", "{F16}" ],
-        [ { "label": "Reset", "output": "{ESC}", "width": 1.5, "style": "function" }, "{F17}", "{F18}", "{F19}", "{F20}" ],
+        [ { "label": "Tab", "output": "{TAB}", "width": 1.5, "style": "function" }, "{F13}", "{F14}", "{F15}", "{F16}" ],
+        [ { "label": "Esc", "output": "{ESC}", "width": 1.5, "style": "function" }, "{F17}", "{F18}", "{F19}", "{F20}" ],
         [ { "label": "PgUp", "output": "{PGUP}", "width": 1.5 }, "{F21}", "{F22}", "{F23}", "{F24}" ],
         [ { "label": "PgDn", "output": "{PGDN}", "width": 1.5 }, { "label": "Send", "output": "{ENTER}", "width": 4, "style": "accent" } ]
       ]

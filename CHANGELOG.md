@@ -4,6 +4,10 @@ Alle wichtigen Änderungen an Industrial Keyboard. Format nach [Keep a Changelog
 
 ## [Unveröffentlicht]
 
+### Neu
+- **PC-Tasten für Terminal-Emulation und Remotedesktop:** Tasten und Tastenmakros können jetzt auch die rechte und die linke Strg-Taste (`{RCTRL}`, `{LCTRL}`), AltGr (`{ALTGR}`, auch in Kombinationen wie `{ALTGR+Q}`), Enter, Plus und Minus des Ziffernblocks (`{NUM-ENTER}`, `{NUM-PLUS}`, `{NUM-MINUS}`) sowie `{SCROLL-LOCK}` und `{NUM-LOCK}` drücken. `{LCTRL}`, `{RCTRL}` und `{ALTGR}` wirken sofort, `{CTRL}` und `{ALT}` rasten weiterhin ein. **Version 2.3 und älter lehnt eine Konfiguration mit diesen Tokens ganz ab** – erst die App aktualisieren, dann verteilen.
+- **Vorlage für 5250-Terminals:** [`examples/terminal-5250.json`](examples/terminal-5250.json) mit Senden, Reset, Attn, SysReq, Field exit, Field +, Field − und F13–F24 nach der [üblichen PC-Belegung](docs/configuration.md#keys-for-5250-terminals); mit keinem Emulator erprobt. In `terminal-emulation.json` heißen zwei Tasten jetzt nach dem, was sie senden: „Tab“ statt „Field exit“ und „Esc“ statt „Reset“.
+
 ### Geändert
 - **Angaben zum Datenschutz berichtigt:** Einstellungen → Info behauptete seit 2.3 fälschlich, die App habe keine Internet-Berechtigung. Dort steht jetzt, wofür sie da ist: nur für den Download eines Sprachpakets auf Knopfdruck. Store-Texte und Download-Dialog versprechen nicht mehr, dass nichts Gesprochenes das Gerät verlässt: Das gilt für die Tastatur selbst und das freie Offline-Diktat, nicht für den Sprachdienst des Geräts, der online arbeiten kann.
 - **Diktat zeigt an, wenn der Sprachdienst des Geräts arbeitet:** Fehlte der Erkennung auf dem Gerät das Sprachpaket, wechselte `auto` ohne Hinweis zum Sprachdienst (z. B. Google), der online arbeiten kann. Ist das freie Sprachpaket für die Tastatursprache installiert, übernimmt jetzt dieses. Sonst bleibt es beim Sprachdienst, und unter dem Mikrofon steht „Sprachdienst des Geräts (ggf. online)“, ebenso auf Geräten, die von Anfang an nur ihn haben. Auch die Einstellungen nennen ihn. Wer das nicht will, stellt das Diktat auf „Nur auf dem Gerät“ (`offline`) oder „Freies Modell“ (`free`).

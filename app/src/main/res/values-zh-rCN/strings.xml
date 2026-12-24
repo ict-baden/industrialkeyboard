@@ -62,7 +62,7 @@
     <string name="key_numeric_p3">数字键盘，左列第 3 行</string>
     <string name="key_numeric_p4">数字键盘，左列第 4 行</string>
     <string name="macro_hint">文本或令牌</string>
-    <string name="macro_helper">示例：-   {TAB}   OK{ENTER}   {F1}   {SCAN}   {U+00E4}</string>
+    <string name="macro_helper">示例：-   {TAB}   OK{ENTER}   {F1}   {RCTRL}   {ALTGR+Q}   {SCAN}   {U+00E4}</string>
     <string name="macro_empty">请输入一个字符或令牌</string>
     <string name="macro_invalid">无效：%1$s</string>
 
@@ -647,6 +647,14 @@
     <string name="a11y_key_print">打印屏幕</string>
     <string name="a11y_key_pause">暂停</string>
     <string name="a11y_key_menu">菜单</string>
+    <string name="a11y_key_scroll_lock">滚动锁定</string>
+    <string name="a11y_key_num_lock">数字锁定</string>
+    <string name="a11y_key_num_enter">数字键盘回车</string>
+    <string name="a11y_key_num_plus">数字键盘加号</string>
+    <string name="a11y_key_num_minus">数字键盘减号</string>
+    <string name="a11y_key_left_ctrl">左 Ctrl</string>
+    <string name="a11y_key_right_ctrl">右 Ctrl</string>
+    <string name="a11y_key_alt_gr">AltGr</string>
     <string name="section_accessibility">无障碍</string>
     <string name="lift_to_type">抬起手指即输入</string>
     <string name="lift_to_type_summary">使用 TalkBack 时：抬起手指时由键盘输入该键。关闭：由 TalkBack 的输入偏好决定</string>

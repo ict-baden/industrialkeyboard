@@ -104,7 +104,8 @@ best-before date, PIN and e-mail. Every field opens the matching keys.
 |---|---|
 | [`minimal.json`](examples/minimal.json) | German QWERTZ letters, everything else default |
 | [`warehouse-gloves.json`](examples/warehouse-gloves.json) | High contrast, 135 % keys, calculator pad, scan key, sound and vibration, admin password (change it!) |
-| [`terminal-emulation.json`](examples/terminal-emulation.json) | Dark theme, F-key row, Esc key and a *Host* tab with F13–F24, *Field exit* and *Reset* |
+| [`terminal-emulation.json`](examples/terminal-emulation.json) | Dark theme, F-key row, Esc key and a *Host* tab with F13–F24, Tab, Esc and *Send* (Enter) |
+| [`terminal-5250.json`](examples/terminal-5250.json) | The same with the keys of a 5250 terminal: *Send* (right Ctrl), *Reset*, *Attn*, *SysReq*, *Field exit*, *Field +*, *Field −* ([details](docs/configuration.md#keys-for-5250-terminals)) |
 | [`custom-layout.json`](examples/custom-layout.json) | A *Pick* tab with OK / Skip / Short / Damaged / Scan / Numbers |
 | [`classic-keys.json`](examples/classic-keys.json) | No tab bar: `?123` / `ABC` keys, AZERTY with number row, DataWedge trigger |
 
@@ -136,7 +137,8 @@ turns the top rows into **F13–F24** for one key (double tap: until you tap Shi
 Android has key codes for F13–F24 only from Android 16 on, so F13–F24 are sent as Shift + F1…F12 on every
 Android version – the mapping 5250 terminal emulators use. Prefer the keys always in
 view? Switch on the **function key row** above the letters (`appearance.functionRow`). Every
-key is also available as a macro: `{F1}` … `{F24}`, `{ESC}`, `{PGDN}`, …
+key is also available as a macro: `{F1}` … `{F24}`, `{ESC}`, `{PGDN}`, … – and so are keys the tab does
+not have, such as right Ctrl, AltGr and the Enter of a number pad ([macros](docs/configuration.md#macros)).
 
 ## 🎨 Themes
 

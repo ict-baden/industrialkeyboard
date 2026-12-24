@@ -143,6 +143,8 @@ See [Deployment → Broadcast intent](deployment.md#broadcast-intent-stagenow-ad
 | Tab, Esc, Ins, Del, Home, End, PgUp, PgDn, arrows | Key events (`KEYCODE_TAB`, `KEYCODE_ESCAPE`, `KEYCODE_INSERT`, `KEYCODE_FORWARD_DEL`, `KEYCODE_MOVE_HOME`, `KEYCODE_MOVE_END`, `KEYCODE_PAGE_UP`, `KEYCODE_PAGE_DOWN`, `KEYCODE_DPAD_*`) |
 | F1 … F12 | `KEYCODE_F1` … `KEYCODE_F12` |
 | F13 … F24 | `KEYCODE_F1` … `KEYCODE_F12` with Shift (`META_SHIFT_ON`) |
+| `{NUM-ENTER}`, `{NUM-PLUS}`, `{NUM-MINUS}` | `KEYCODE_NUMPAD_ENTER`, `KEYCODE_NUMPAD_ADD`, `KEYCODE_NUMPAD_SUBTRACT` |
+| `{LCTRL}`, `{RCTRL}`, `{ALTGR}` | `KEYCODE_CTRL_LEFT`, `KEYCODE_CTRL_RIGHT`, `KEYCODE_ALT_RIGHT`, with the meta state of that side; in combinations (`{ALTGR+Q}`) pressed around the key |
 
 Key events arrive through the normal key handling of the focused window
 (`dispatchKeyEvent`, `onKeyDown`). In a WebView they become `keydown` / `keyup` events – F13

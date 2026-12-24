@@ -62,7 +62,7 @@
     <string name="key_numeric_p3">Pavé numérique, colonne de gauche, rangée 3</string>
     <string name="key_numeric_p4">Pavé numérique, colonne de gauche, rangée 4</string>
     <string name="macro_hint">Texte ou jetons</string>
-    <string name="macro_helper">Exemples : -   {TAB}   OK{ENTER}   {F1}   {SCAN}   {U+00E4}</string>
+    <string name="macro_helper">Exemples : -   {TAB}   OK{ENTER}   {F1}   {RCTRL}   {ALTGR+Q}   {SCAN}   {U+00E4}</string>
     <string name="macro_empty">Saisissez un caractère ou un jeton</string>
     <string name="macro_invalid">Non valide : %1$s</string>
 
@@ -655,6 +655,14 @@
     <string name="a11y_key_print">Impression écran</string>
     <string name="a11y_key_pause">Pause</string>
     <string name="a11y_key_menu">Menu</string>
+    <string name="a11y_key_scroll_lock">Arrêt défilement</string>
+    <string name="a11y_key_num_lock">Verrouillage numérique</string>
+    <string name="a11y_key_num_enter">Entrée, pavé numérique</string>
+    <string name="a11y_key_num_plus">Plus, pavé numérique</string>
+    <string name="a11y_key_num_minus">Moins, pavé numérique</string>
+    <string name="a11y_key_left_ctrl">Ctrl gauche</string>
+    <string name="a11y_key_right_ctrl">Ctrl droite</string>
+    <string name="a11y_key_alt_gr">Alt Gr</string>
     <string name="section_accessibility">Accessibilité</string>
     <string name="lift_to_type">Saisir en levant le doigt</string>
     <string name="lift_to_type_summary">Avec TalkBack : le clavier saisit la touche en levant le doigt. Désactivé : la préférence de saisie de TalkBack décide</string>

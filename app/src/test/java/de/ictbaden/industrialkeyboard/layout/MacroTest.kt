@@ -58,6 +58,42 @@ class MacroTest {
     }
 
     @Test
+    fun `keys of a PC keyboard`() {
+        val codes = mapOf(
+            "{NUM-ENTER}" to KeyEvent.KEYCODE_NUMPAD_ENTER,
+            "{NUM-PLUS}" to KeyEvent.KEYCODE_NUMPAD_ADD,
+            "{NUM-MINUS}" to KeyEvent.KEYCODE_NUMPAD_SUBTRACT,
+            "{SCROLL-LOCK}" to KeyEvent.KEYCODE_SCROLL_LOCK,
+            "{NUM-LOCK}" to KeyEvent.KEYCODE_NUM_LOCK,
+        )
+        codes.forEach { (token, code) ->
+            assertEquals(token, listOf(MacroStep.Key(code)), Macro.parse(token))
+            assertEquals(token, listOf(MacroStep.Key(code)), Macro.parse(token.lowercase()))
+        }
+        val rightCtrl = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_RIGHT_ON
+        val rightAlt = KeyEvent.META_ALT_ON or KeyEvent.META_ALT_RIGHT_ON
+        assertEquals(listOf(MacroStep.Key(KeyEvent.KEYCODE_CTRL_RIGHT, rightCtrl)), Macro.parse("{rctrl}"))
+        assertEquals(listOf(MacroStep.Key(KeyEvent.KEYCODE_CTRL_LEFT, ModifierKey.CTRL.meta)), Macro.parse("{LCTRL}"))
+        assertEquals(listOf(MacroStep.Key(KeyEvent.KEYCODE_ALT_RIGHT, rightAlt)), Macro.parse("{AltGr}"))
+        assertEquals(listOf(MacroStep.Key(KeyEvent.KEYCODE_Q, rightAlt)), Macro.parse("{ALTGR+Q}"))
+        assertEquals(listOf(MacroStep.Key(KeyEvent.KEYCODE_NUMPAD_ADD, rightCtrl)), Macro.parse("{RCTRL+NUM-PLUS}"))
+        assertEquals(listOf(MacroStep.Key(KeyEvent.KEYCODE_CTRL_RIGHT, rightCtrl or ModifierKey.ALT.meta)), Macro.parse("{ALT+RCTRL}"))
+        // The digits of the number pad would act as arrows in many apps.
+        assertFalse(Macro.isValid("{NUM5}"))
+        assertEquals("unknown modifier in {NUM-LOCK+Q}", Macro.problem("{NUM-LOCK+Q}"))
+    }
+
+    @Test
+    fun `labels of the PC keys`() {
+        val labels = mapOf(
+            "{NUM-ENTER}" to "Num Enter", "{NUM-PLUS}" to "Num +", "{NUM-MINUS}" to "Num −", "{SCROLL-LOCK}" to "ScrLk", "{NUM-LOCK}" to "NumLk",
+            "{RCTRL}" to "R Ctrl", "{LCTRL}" to "L Ctrl", "{ALTGR}" to "AltGr", "{ALTGR+Q}" to "AltGr+Q", "{RCTRL+F1}" to "R Ctrl+F1", "{CTRL}" to "Ctrl", "{LCTRL+C}" to "Ctrl+C",
+        )
+        labels.forEach { (macro, label) -> assertEquals(macro, label, Macro.label(Macro.parse(macro))) }
+        assertNull(Macro.icon(Macro.parse("{NUM-ENTER}")))
+    }
+
+    @Test
     fun `text tokens and unicode merge into the text`() {
         assertEquals(listOf(MacroStep.Text("ä{x} ")), Macro.parse("{U+00E4}{LBRACE}x{RBRACE}{SPACE}"))
         assertEquals(listOf(MacroStep.Text("€")), Macro.parse("{HEX:20AC}"))

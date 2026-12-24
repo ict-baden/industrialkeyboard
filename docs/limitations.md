@@ -26,7 +26,11 @@ key are hidden.
   version has been tried.
 - **Remote desktop apps:** Ctrl, Win and Alt are sent as ordinary key events of the input
   method (modifier key down, key, modifier key up). How a remote desktop, VNC or Citrix app
-  passes them on is up to that app; they have not yet been tried with one on a device.
+  passes them on is up to that app; they have not yet been tried with one on a device. The same goes
+  for AltGr and the right Ctrl key.
+- **5250 template** (`examples/terminal-5250.json`): the keys follow the default keyboard of a PC
+  emulator ([details](configuration.md#keys-for-5250-terminals)); that the keyboard sends them is checked
+  by automated tests, the template has not been tried with a terminal emulator.
 - **OCR and NFC** are new and have not yet been tried with real labels and tags on a device. OCR
   reads Latin script only, needs good light and sharp print and is slower than barcodes (several
   pictures per second, not dozens). NFC in the keyboard goes through a small invisible screen:

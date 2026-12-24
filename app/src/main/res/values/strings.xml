@@ -72,7 +72,7 @@
     <string name="key_numeric_p3">Numeric pad, left column, row 3</string>
     <string name="key_numeric_p4">Numeric pad, left column, row 4</string>
     <string name="macro_hint">Text or tokens</string>
-    <string name="macro_helper">Examples: -   {TAB}   OK{ENTER}   {F1}   {SCAN}   {U+00E4}</string>
+    <string name="macro_helper">Examples: -   {TAB}   OK{ENTER}   {F1}   {RCTRL}   {ALTGR+Q}   {SCAN}   {U+00E4}</string>
     <string name="macro_empty">Enter a character or a token</string>
     <string name="macro_invalid">Invalid: %1$s</string>
 
@@ -729,6 +729,14 @@
     <string name="a11y_key_print">Print screen</string>
     <string name="a11y_key_pause">Pause</string>
     <string name="a11y_key_menu">Menu</string>
+    <string name="a11y_key_scroll_lock">Scroll Lock</string>
+    <string name="a11y_key_num_lock">Num Lock</string>
+    <string name="a11y_key_num_enter">Enter, number pad</string>
+    <string name="a11y_key_num_plus">Plus, number pad</string>
+    <string name="a11y_key_num_minus">Minus, number pad</string>
+    <string name="a11y_key_left_ctrl">Left Ctrl</string>
+    <string name="a11y_key_right_ctrl">Right Ctrl</string>
+    <string name="a11y_key_alt_gr">Alt Gr</string>
     <string name="section_accessibility">Accessibility</string>
     <string name="lift_to_type">Lift to type</string>
     <string name="lift_to_type_summary">With TalkBack: the keyboard types the key when you lift the finger. Off: TalkBack’s typing preference decides</string>

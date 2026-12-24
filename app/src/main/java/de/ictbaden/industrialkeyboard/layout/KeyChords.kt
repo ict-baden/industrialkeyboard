@@ -11,9 +11,27 @@ enum class ModifierKey(val label: String, val keyCode: Int, val meta: Int) {
 
     companion object {
         fun byKeyCode(code: Int): ModifierKey? = entries.firstOrNull { it.keyCode == code }
+    }
+}
 
-        /** The modifiers whose bits are set in [meta], in PC order (Ctrl, Win, Alt). */
-        fun of(meta: Int): List<ModifierKey> = entries.filter { meta and it.meta != 0 }
+/**
+ * The keys that are held for the bits of a meta state: of Ctrl and Alt also the right ones, which
+ * terminal emulators (right Ctrl = Enter) and Windows (AltGr) tell apart from the left ones. They are
+ * not in [ModifierKey], whose entries are the sticky keys of the Ctrl, Win and Alt row.
+ */
+enum class HeldKey(val label: String, val keyCode: Int, val meta: Int, private val side: Int) {
+    CTRL(ModifierKey.CTRL, KeyEvent.META_CTRL_LEFT_ON),
+    RIGHT_CTRL("R Ctrl", KeyEvent.KEYCODE_CTRL_RIGHT, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_RIGHT_ON, KeyEvent.META_CTRL_RIGHT_ON),
+    WIN(ModifierKey.WIN, KeyEvent.META_META_LEFT_ON),
+    ALT(ModifierKey.ALT, KeyEvent.META_ALT_LEFT_ON),
+    ALT_GR("AltGr", KeyEvent.KEYCODE_ALT_RIGHT, KeyEvent.META_ALT_ON or KeyEvent.META_ALT_RIGHT_ON, KeyEvent.META_ALT_RIGHT_ON),
+    ;
+
+    constructor(key: ModifierKey, side: Int) : this(key.label, key.keyCode, key.meta, side)
+
+    companion object {
+        /** Told by the bits of the side: `META_CTRL_ON` alone, which both Ctrl keys set, names none. */
+        fun of(meta: Int): List<HeldKey> = entries.filter { meta and it.side != 0 }
     }
 }
 
@@ -21,7 +39,7 @@ enum class ModifierKey(val label: String, val keyCode: Int, val meta: Int) {
 data class ChordEvent(val down: Boolean, val keyCode: Int, val meta: Int)
 
 /**
- * Key combinations as a physical keyboard sends them: Ctrl, Win and Alt go down first, then the key
+ * Key combinations as a physical keyboard sends them: Ctrl, Win and Alt (or AltGr) go down first, then the key
  * with the full meta state, then the modifiers come up in reverse. Remote desktop clients watch the
  * modifier keys themselves, a meta state alone is not enough for them.
  */
@@ -66,29 +84,19 @@ object KeyChords {
      * stays a meta state, as F13–F24 and remote desktop apps expect.
      */
     fun events(keyCode: Int, meta: Int, pressShift: Boolean = false): List<ChordEvent> {
-        val held = ModifierKey.of(meta).filter { it.keyCode != keyCode }
+        val (own, held) = HeldKey.of(meta).partition { it.keyCode == keyCode }
         val shiftKey = pressShift && keyCode != KeyEvent.KEYCODE_SHIFT_LEFT
         val events = mutableListOf<ChordEvent>()
-        val pressed = held.fold(0) { acc, m -> acc or m.meta } or if (shiftKey) KeyEvent.META_SHIFT_MASK else 0
-        var state = meta and pressed.inv()
-        for (m in held) {
-            state = state or m.meta
-            events += ChordEvent(true, m.keyCode, state)
-        }
-        if (shiftKey) {
-            state = state or SHIFT_LEFT
-            events += ChordEvent(true, KeyEvent.KEYCODE_SHIFT_LEFT, state)
-        }
+        val pressed = (own + held).fold(0) { acc, m -> acc or m.meta } or if (shiftKey) KeyEvent.META_SHIFT_MASK else 0
+        val always = meta and pressed.inv()
+        /** While the first [n] of [held] are down: both Ctrl keys set the same `META_CTRL_ON`. */
+        fun state(n: Int) = held.take(n).fold(always) { acc, m -> acc or m.meta }
+        held.forEachIndexed { i, m -> events += ChordEvent(true, m.keyCode, state(i + 1)) }
+        if (shiftKey) events += ChordEvent(true, KeyEvent.KEYCODE_SHIFT_LEFT, state(held.size) or SHIFT_LEFT)
         events += ChordEvent(true, keyCode, meta)
         events += ChordEvent(false, keyCode, meta)
-        if (shiftKey) {
-            state = state and KeyEvent.META_SHIFT_MASK.inv()
-            events += ChordEvent(false, KeyEvent.KEYCODE_SHIFT_LEFT, state)
-        }
-        for (m in held.asReversed()) {
-            state = state and m.meta.inv()
-            events += ChordEvent(false, m.keyCode, state)
-        }
+        if (shiftKey) events += ChordEvent(false, KeyEvent.KEYCODE_SHIFT_LEFT, state(held.size))
+        for (i in held.indices.reversed()) events += ChordEvent(false, held[i].keyCode, state(i))
         return events
     }
 }

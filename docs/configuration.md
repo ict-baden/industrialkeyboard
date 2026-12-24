@@ -904,10 +904,15 @@ when the configuration is loaded.
 | Keys | `{TAB}` `{ENTER}` `{ESC}` `{BS}` (`{BACKSPACE}`) `{DEL}` (`{DELETE}`) `{INS}` (`{INSERT}`) `{HOME}` `{END}` `{PGUP}` (`{PAGE-UP}`) `{PGDN}` (`{PAGE-DOWN}`) `{UP}` `{DOWN}` `{LEFT}` `{RIGHT}` |
 | Function keys | `{F1}` … `{F12}`, `{F13}` … `{F24}` (sent as Shift + F1 … F12) |
 | Modifiers | `{CTRL}` (`{CONTROL}`), `{ALT}`, `{WIN}` (`{META}`) press the key alone (`{WIN}` opens the Start menu). A key whose whole macro is one of them becomes a sticky modifier key, like those of `modifierRow` |
-| Key combinations | Modifiers and one key joined with `+`: `{CTRL+C}`, `{ALT+F4}`, `{WIN+R}`, `{CTRL+SHIFT+ESC}`, `{CTRL+ALT+END}`. Modifiers: `CTRL`, `ALT`, `WIN`, `SHIFT`; key: any key name above, `A`–`Z`, `0`–`9` or `SPACE` |
-| More keys | `{PRINT}` (Print Screen), `{PAUSE}`, `{MENU}` (context menu key) |
+| Ctrl and Alt by side ¹ | `{LCTRL}`, `{RCTRL}`, `{ALTGR}` (right Alt) press the key once and at once, never sticky – for terminal emulators, where right Ctrl sends the screen ([5250](#keys-for-5250-terminals)) |
+| Key combinations | Modifiers and one key joined with `+`: `{CTRL+C}`, `{ALT+F4}`, `{WIN+R}`, `{CTRL+SHIFT+ESC}`, `{CTRL+ALT+END}`, `{ALTGR+Q}`. Modifiers: `CTRL`, `ALT`, `WIN`, `SHIFT`, `LCTRL`, `RCTRL`, `ALTGR`; key: any key name in this table, `A`–`Z`, `0`–`9` or `SPACE` |
+| More keys | `{PRINT}` (Print Screen), `{PAUSE}`, `{MENU}` (context menu key), `{SCROLL-LOCK}` ¹, `{NUM-LOCK}` ¹ |
+| Number pad of a PC ¹ | `{NUM-ENTER}`, `{NUM-PLUS}`, `{NUM-MINUS}` – always sent as keys, unlike the characters `+` and `-`. For Enter in ordinary fields use `{ENTER}`. No digits: without the Num Lock of a real keyboard many apps would take them for arrows |
 | Characters | `{SPACE}`, `{LBRACE}` / `{OPEN-BRACE}` = `{`, `{RBRACE}` / `{CLOSE-BRACE}` = `}`, `{U+20AC}` or `{HEX:20AC}` = any Unicode character (here €) |
 | Commands | `{SCAN}` start/stop the scanner, `{HIDE}` hide the keyboard, `{SETTINGS}` open the settings, `{NEXT-KEYBOARD}` switch to the next keyboard, `{EDIT}` open/close the text editing panel ([`typing.textEditing`](#typing)), `{TOGGLE:glove}` / `{TOGGLE:contrast}` / `{TOGGLE:scanner}` / `{TOGGLE:sound}` switch a [quick toggle](#quicktoggles--quick-toggles-on-the-device) (only if allowed), `{SHOW:tab}` show a tab (`alpha`, `numeric`, `symbols`, `function`, `scan` or a custom layout id) |
+
+¹ From version 2.4 on. Version 2.3 and older reject a configuration with these tokens as a whole, so
+update the app first.
 
 `{ENTER}` behaves like the Enter key: it runs the field's action (next field, search, send …)
 or starts a new line in multi-line fields. When more text follows it in a multi-line field without
@@ -949,6 +954,26 @@ a PC keyboard.
 > Windows keeps Ctrl+Alt+Del for itself; in a remote session send **Ctrl+Alt+End**
 > (`{CTRL+ALT+END}`). [`examples/remote-desktop.json`](../examples/remote-desktop.json) has a
 > ready-made *RDP* tab with it, Alt+Tab, Win+R, Ctrl+C/V/Z and Alt+F4.
+
+## Keys for 5250 terminals
+
+[`examples/terminal-5250.json`](../examples/terminal-5250.json) has a tab with the keys of a 5250
+terminal and F1–F12 above the letters. They are sent as the PC keys that the
+[default 5250 keyboard](https://help.hcl-software.com/zie/ziewin/2.0/doc/eref/dky15.html) of HCL Z and I
+Emulator uses:
+
+| Key | Macro | Key | Macro |
+|---|---|---|---|
+| Send (Enter) | `{RCTRL}` | Field exit | `{ENTER}` |
+| Reset | `{LCTRL}` | Field + | `{NUM-PLUS}` |
+| Attn | `{ESC}` | Field − | `{NUM-MINUS}` |
+| SysReq | `{SHIFT+ESC}` | PgUp / PgDn (Roll Down / Roll Up) | `{PGUP}` / `{PGDN}` |
+| F13 … F24 | `{F13}` … `{F24}` (Shift + F1 … F12) | | |
+
+So Enter on the letters is *Field exit*, and *Send* is a key of its own. Emulators for Android may map
+their keys differently: check it there and change the macros. The template has not been tried with an
+emulator ([Limitations](limitations.md#not-tested)). [`terminal-emulation.json`](../examples/terminal-emulation.json)
+is the simpler one for emulators where Enter sends the screen.
 
 ## Admin password
 

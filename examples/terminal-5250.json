@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "configVersion": 3,
+  "appearance": { "theme": "dark", "functionRow": true, "emojiKey": false },
+  "layout": { "alphabet": "qwerty", "topBar": "tabs" },
+  "keys": { "alpha.p1": "{TAB}" },
+  "typing": { "autoCapitalize": false, "doubleSpacePeriod": false, "suggestions": false, "autocorrect": false, "nextWord": false },
+  "customLayouts": [
+    {
+      "id": "5250",
+      "label": "5250",
+      "rows": [
+        [ "{F13}", "{F14}", "{F15}", "{F16}", "{F17}", "{F18}" ],
+        [ "{F19}", "{F20}", "{F21}", "{F22}", "{F23}", "{F24}" ],
+        [ { "label": "Attn", "output": "{ESC}", "width": 1.5, "style": "function" }, { "label": "SysReq", "output": "{SHIFT+ESC}", "width": 1.5, "style": "function" }, { "label": "Reset", "output": "{LCTRL}", "width": 1.5, "style": "function" }, { "label": "PgUp", "output": "{PGUP}", "width": 1.5, "style": "function" } ],
+        [ { "label": "Field +", "output": "{NUM-PLUS}", "width": 1.5, "style": "function" }, { "label": "Field −", "output": "{NUM-MINUS}", "width": 1.5, "style": "function" }, { "label": "Field exit", "output": "{ENTER}", "width": 1.5, "style": "function" }, { "label": "PgDn", "output": "{PGDN}", "width": 1.5, "style": "function" } ],
+        [ { "label": "Send", "output": "{RCTRL}", "width": 6, "style": "accent" } ]
+      ]
+    }
+  ]
+}
