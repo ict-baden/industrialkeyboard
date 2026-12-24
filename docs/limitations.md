@@ -93,8 +93,11 @@ Please report results on other devices in the
 
 - In decimal fields that refuse the comma, the `,` key types `.` instead. The keyboard finds out by
   comparing the text before the cursor before and after the comma. Checked with Android's own text
-  field in automated tests, not with number fields in browsers.
-- Scanned, dictated or pasted text with a comma (`1,5`) goes into the field as it is; for scans use a [replace rule](configuration.md#scannerdata--scan-data-formatting).
+  field (automated tests) and with `type="number"` and `inputmode="decimal"` in Chrome on an emulator
+  (Android 15, Chrome in English and German; the German one takes the comma itself). Not checked in
+  other browsers such as Zebra Enterprise Browser.
+- Scanned, dictated or pasted text with a comma (`1,5`) goes into the field as it is; for scans use a
+  [replace rule](configuration.md#scannerdata--scan-data-formatting).
 
 ## App profiles
 
