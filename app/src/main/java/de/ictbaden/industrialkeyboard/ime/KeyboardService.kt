@@ -29,7 +29,6 @@ import android.view.inputmethod.InlineSuggestionsResponse
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
-import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import de.ictbaden.industrialkeyboard.AppLanguage
@@ -1796,16 +1795,15 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         setScanning(false)
     }
 
-    /** When the user was last told about a scan that is not typed, and the message still on the screen. */
+    /** When the user was last told about a scan that is not typed. */
     private var rejectedAt: Long? = null
-    private var rejectToast: Toast? = null
 
     /**
      * Tells the user that a scan was not typed (`scanner.data.rejectFeedback`): the scanner itself has
      * beeped as usual. At most once a second, whoever sends the scans. Neither the message nor the log
      * says what is in the code.
      */
-    private fun reject(rejection: ScanRejection, symbology: Symbology?, sound: Boolean, vibrate: Boolean, show: (String) -> Unit = ::showRejectToast) {
+    private fun reject(rejection: ScanRejection, symbology: Symbology?, sound: Boolean, vibrate: Boolean, show: (String) -> Unit = { root?.showNotice(it) }) {
         if (!config.scanner.data.rejectFeedback) return
         val now = SystemClock.elapsedRealtime()
         rejectedAt?.let { if (now - it < REJECT_PAUSE_MS) return }
@@ -1813,12 +1811,6 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         if (vibrate) feedback.rejected()
         if (sound) tone(ToneGenerator.TONE_PROP_NACK, NACK_MS)
         show(rejection.message(AppLanguage.localized(this).resources, symbology))
-    }
-
-    /** Replaces the one before: Android would show them one after another, long after the last scan. */
-    private fun showRejectToast(text: String) {
-        rejectToast?.cancel()
-        rejectToast = Toast.makeText(this, text, Toast.LENGTH_SHORT).also { it.show() }
     }
 
     /** Types a formatted barcode: prefix macro, text, suffix macro (or the old Enter/Tab/nothing). */
@@ -1986,7 +1978,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     private fun onCameraError(error: Throwable) {
         closeCamera()
         val text = AppLanguage.localized(this).getString(R.string.camera_failed)
-        Toast.makeText(this, "$text (${ErrorCodes.CAMERA_FAILED})", Toast.LENGTH_LONG).show()
+        root?.showNotice("$text (${ErrorCodes.CAMERA_FAILED})")
     }
 
     // endregion

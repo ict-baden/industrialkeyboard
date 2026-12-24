@@ -9,11 +9,14 @@ import de.ictbaden.industrialkeyboard.config.Symbology
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 /** How long the camera picture stays open while fields change and the device is turned. */
 @RunWith(AndroidJUnit4::class)
@@ -131,6 +134,16 @@ class KeyboardServiceCameraTest {
         change { it.copy(continuous = false) }
         keyboard.focus()
         assertFalse(camera.isOpen)
+    }
+
+    @Test
+    fun `a camera that does not start says so in the keyboard`() {
+        start()
+        val camera = keyboard.openCamera()
+        ReflectionHelpers.callInstanceMethod<Unit>(keyboard.service, "onCameraError", ClassParameter.from(Throwable::class.java, IllegalStateException("in use")))
+        assertFalse(camera.isOpen)
+        assertEquals("Die Kamera ließ sich nicht starten. (IK-0201)", keyboard.root.noticeText)
+        assertNull(ShadowToast.getTextOfLatestToast())
     }
 
     @Test

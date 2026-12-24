@@ -2,6 +2,8 @@ package de.ictbaden.industrialkeyboard.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -10,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -151,6 +154,19 @@ class KeyboardRootView(context: Context, headroomDp: Float = 76f) : FrameLayout(
     /** Camera picture over the keys while scanning with the camera; gone otherwise. */
     val camera = CameraScanView(context).apply { visibility = GONE }
 
+    /** [showNotice]: over the app, right above the keyboard. Taps there go to the app. */
+    private val notice = TextView(context).apply {
+        FontCap.apply(this, 13f)
+        gravity = Gravity.CENTER
+        maxLines = 2
+        ellipsize = TextUtils.TruncateAt.END
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        // Spoken by [announce].
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        visibility = GONE
+    }
+    private val endNotice = Runnable { notice.isVisible = false }
+
     private val content = FrameLayout(context)
     /**
      * Not baseline-aligned: a horizontal LinearLayout would otherwise first measure the weighted
@@ -191,6 +207,7 @@ class KeyboardRootView(context: Context, headroomDp: Float = 76f) : FrameLayout(
         content.addView(clipboardPanel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         content.addView(snippetsPanel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(panel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply { topMargin = headroom })
+        addView(notice, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         addView(overlay, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         keyboard.popupHost = overlay
         overlay.dimTop = headroom.toFloat()
@@ -233,6 +250,14 @@ class KeyboardRootView(context: Context, headroomDp: Float = 76f) : FrameLayout(
             MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
         )
         val height = headroom + panel.measuredHeight
+        if (notice.isVisible) {
+            val gap = dp(8)
+            (notice.layoutParams as LayoutParams).bottomMargin = panel.measuredHeight + gap
+            notice.measure(
+                MeasureSpec.makeMeasureSpec(width - 2 * gap, MeasureSpec.AT_MOST),
+                MeasureSpec.makeMeasureSpec(headroom - gap, MeasureSpec.AT_MOST),
+            )
+        }
         overlay.measure(
             MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
@@ -250,6 +275,27 @@ class KeyboardRootView(context: Context, headroomDp: Float = 76f) : FrameLayout(
         @Suppress("DEPRECATION")
         panel.announceForAccessibility(text)
     }
+
+    /**
+     * Shows [text] above the keys for a few seconds. No toast: from Android 13 the system suppresses the
+     * toasts of a keyboard in front of other apps, because it has no permission for notifications.
+     */
+    fun showNotice(text: String) {
+        val p = state?.palette ?: return
+        removeCallbacks(endNotice)
+        notice.text = text
+        notice.setTextColor(p.background)
+        notice.background = GradientDrawable().apply {
+            setColor(p.keyText)
+            cornerRadius = dp(18).toFloat()
+        }
+        notice.isVisible = true
+        announce(text)
+        postDelayed(endNotice, NOTICE_MS)
+    }
+
+    /** What [showNotice] shows now; `null` = nothing (for tests). */
+    internal val noticeText: String? get() = notice.text.toString().takeIf { notice.isVisible }
 
     /**
      * Texts for TalkBack that stay until the language changes. It says a panel's title when the panel
@@ -411,5 +457,7 @@ class KeyboardRootView(context: Context, headroomDp: Float = 76f) : FrameLayout(
     private companion object {
         /** Share of the width the free side takes in one-handed mode (Gboard: about a fifth). */
         const val ONE_HANDED_SIDE = 0.2f
+
+        const val NOTICE_MS = 3_000L
     }
 }

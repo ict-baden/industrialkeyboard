@@ -37,7 +37,10 @@ class KeyboardServiceScanRejectionTest {
     }
 
     @After
-    fun tearDown() = keyboard.close()
+    fun tearDown() {
+        assertNull(ShadowToast.getTextOfLatestToast())
+        keyboard.close()
+    }
 
     /** Only EAN-13 is typed. */
     private fun start(feedback: Boolean = true, input: Boolean = true, sound: Boolean = true, camera: String = "", inputType: Int = InputType.TYPE_CLASS_TEXT) {
@@ -56,7 +59,8 @@ class KeyboardServiceScanRejectionTest {
         keyboard.idle()
     }
 
-    private val message: String? get() = ShadowToast.getTextOfLatestToast()
+    /** Shown by the keyboard itself: Android 13 and later keep back its toasts in front of other apps. */
+    private val message: String? get() = keyboard.root.noticeText
     private val tones get() = ShadowToneGenerator.getPlayedTones().map { it.type() }
 
     @Test
@@ -72,6 +76,8 @@ class KeyboardServiceScanRejectionTest {
         keyboard.after(1_000)
         scan("SECRET-4711")
         assertEquals("type unknown", "Scan nicht zugelassen (IK-0220)", message)
+        keyboard.after(3_000)
+        assertNull("gone again", message)
     }
 
     @Test
@@ -151,7 +157,7 @@ class KeyboardServiceScanRejectionTest {
         keyboard.cameraSees("4711" to Symbology.CODE128, ms = 2_000)
         assertEquals("Scan nicht zugelassen: Code 128 / GS1-128 (IK-0220)", keyboard.root.camera.statusText)
         assertEquals(listOf(ToneGenerator.TONE_PROP_NACK), tones)
-        assertNull("in the picture, no toast", message)
+        assertNull("in the picture, not above the keys", message)
         assertTrue(camera.isOpen)
         keyboard.cameraSees("4711" to Symbology.CODE128, ms = 5_000)
         assertEquals("once while it stays there", 1, tones.size)

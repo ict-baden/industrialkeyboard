@@ -721,8 +721,8 @@ separator, so for example the GTIN (`01…`) and the batch (`10…`) land in two
 #### Feedback for rejected scans
 
 A scanner beeps as soon as it has read a code, also when the keyboard then drops it – the user hears a
-success and sees an empty field. With `"rejectFeedback": true` the keyboard shows a message with an
-[error code](error-codes.md), gives a low tone and vibrates twice:
+success and sees an empty field. With `"rejectFeedback": true` the keyboard shows a message above
+the keys with an [error code](error-codes.md), gives a low tone and vibrates twice:
 
 | Scan | Message | Tone and vibration |
 |---|---|---|
