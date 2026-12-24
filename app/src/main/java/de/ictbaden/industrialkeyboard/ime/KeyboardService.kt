@@ -168,6 +168,9 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     private var tone: ToneGenerator? = null
     /** The camera does not run unattended: it closes after a while without a code. */
     private val closeCameraLater = Runnable { closeCamera() }
+    /** Continuous scanning: the field was left, the next one has not started yet; [closeCameraWithoutField] ends the wait. */
+    private var cameraWithoutField = false
+    private val closeCameraWithoutField = Runnable { closeCamera() }
     /** The scan engine answered: recompute from the stored configuration (not from the effective one). */
     private val engineListener: () -> Unit = { applyConfig(storedConfig) }
 
@@ -409,6 +412,9 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     // region lifecycle
 
     override fun onCreateInputView(): View {
+        // Turned or another theme: Android does not finish the old view, so nobody would see that the
+        // microphone or the camera still runs and types.
+        if (root != null) stopCapture()
         val view = KeyboardRootView(this)
         view.keyboard.listener = this
         view.scanRow.listener = this
@@ -735,6 +741,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         // First, so that the dictionary, dictation and the start page see the effective configuration
         // (with the app profile of this field).
         val effectiveChanged = useEffective(info = info)
+        keepCamera(info)
         watchClipboard(true)
         useSubtype(getSystemService(InputMethodManager::class.java)?.currentInputMethodSubtype)
         findVoiceInput(info)
@@ -797,17 +804,39 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         clearInlineSuggestions()
         KeyboardBus.keyboardShown = false
         KeyboardBus.hiddenAt = SystemClock.elapsedRealtime()
-        if (scanning) {
-            scanner.stop()
-            setScanning(false)
+        if (finishingInput && camera?.isOpen == true && config.scanner.camera.continuous) {
+            // The scan suffix (Tab, Enter) went to the next field: the camera goes on there, see [keepCamera].
+            stopScanner()
+            closeVoice()
+            cameraWithoutField = true
+            handler.postDelayed(closeCameraWithoutField, NEXT_FIELD_MS)
+        } else {
+            stopCapture()
         }
-        closeCamera()
-        closeVoice()
         endWord()
         emojiOpen = false
         toolPanel = null
         textSelecting = false
         watchClipboard(false)
+    }
+
+    /** Also without [onFinishInputView]: a turned device whose app does not show the keyboard again. */
+    override fun onWindowHidden() {
+        super.onWindowHidden()
+        stopCapture()
+    }
+
+    /** Ends everything that types on its own: scanner, camera and dictation. */
+    private fun stopCapture() {
+        stopScanner()
+        closeCamera()
+        closeVoice()
+    }
+
+    private fun stopScanner() {
+        if (!scanning) return
+        scanner.stop()
+        setScanning(false)
     }
 
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
@@ -1769,14 +1798,13 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         }
         val cam = camera ?: CameraScanner(this, ::onCameraScan, ::onCameraError).also { camera = it }
         val settings = config.scanner.camera
-        val data = config.scanner.data
         val ocr = config.scanner.ocr
         cam.settings = settings
         cam.ocr = ocr
         cam.textMode = ocr.enabled && ocr.startInOcr
         cam.onLines = { lines -> view.showLines(lines.map { it.text to it.box }) }
-        cam.gs1 = data.gs1
-        cam.accept = { text, type -> ScanFormatter.accepts(text, type, data) }
+        cam.gs1 = config.scanner.data.gs1
+        acceptByRules(cam)
         cam.onStarted = { hasTorch, torchOn -> view.showTorch(hasTorch, torchOn) }
         cameraCount = 0
         view.reset(settings.aim, settings.zoom, ocr = ocr.mode.takeIf { ocr.enabled }, startInText = ocr.enabled && ocr.startInOcr)
@@ -1794,6 +1822,30 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         restartCameraTimeout()
     }
 
+    /** Codes that `scanner.data` drops are not read at all; the rules may differ from field to field. */
+    private fun acceptByRules(cam: CameraScanner) {
+        val data = config.scanner.data
+        cam.accept = { text, type -> ScanFormatter.accepts(text, type, data) }
+    }
+
+    /**
+     * A field starts while the camera is open: the same one again, or with `continuous` the next one.
+     * The camera goes on with the configuration of this field, but never over a password.
+     */
+    private fun keepCamera(info: EditorInfo) {
+        endWaitForField()
+        val cam = camera?.takeIf { it.isOpen } ?: return
+        when {
+            FieldPolicy.isPassword(info.inputType) -> closeCamera()
+            // Read only when the camera opens.
+            cam.settings != config.scanner.camera || cam.ocr != config.scanner.ocr || cam.gs1 != config.scanner.data.gs1 -> {
+                closeCamera()
+                openCamera()
+            }
+            else -> acceptByRules(cam)
+        }
+    }
+
     private fun restartCameraTimeout() {
         handler.removeCallbacks(closeCameraLater)
         val seconds = config.scanner.camera.timeoutSeconds
@@ -1802,12 +1854,20 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
 
     private fun closeCamera() {
         handler.removeCallbacks(closeCameraLater)
+        endWaitForField()
         camera?.close()
         root?.camera?.visibility = View.GONE
         root?.updateKeysCovered()
     }
 
+    private fun endWaitForField() {
+        cameraWithoutField = false
+        handler.removeCallbacks(closeCameraWithoutField)
+    }
+
     private fun onCameraScan(hit: CameraScanner.Hit) {
+        // Between two fields there is nowhere to type it: neither beep nor count it.
+        if (cameraWithoutField) return
         val settings = config.scanner.camera
         val output = ScanFormatter.format(hit.text, hit.symbology, config.scanner.data) ?: return
         Log.i(TAG, "Camera scan (${hit.format}, ${hit.text.length} characters)")
@@ -1900,6 +1960,9 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         const val DOUBLE_SPACE_MS = 450L
         const val DOUBLE_TAP_MS = 350L
         const val HOLD_TO_SCAN_MS = 600L
+
+        /** Time the next field has to start before the camera of a continuous scan closes. */
+        const val NEXT_FIELD_MS = 500L
         const val NEXT_WORD_CONTEXT = 48
         const val SCAN_ANIMATION_MS = 5_000L
         const val DELETE_LOOKBACK = 1000

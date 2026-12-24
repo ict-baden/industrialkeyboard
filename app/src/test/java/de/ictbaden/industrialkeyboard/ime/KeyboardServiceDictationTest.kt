@@ -107,4 +107,25 @@ class KeyboardServiceDictationTest {
         assertFalse(panel.listening)
         assertEquals(string(R.string.dictation_paused), panel.status)
     }
+
+    @Test
+    fun `turning the device ends dictation`() {
+        val recognizer = keyboard.recognizer
+        val before = keyboard.root
+        keyboard.partial("palette")
+        keyboard.rotate()
+        assertTrue("new view", keyboard.root !== before)
+        assertFalse(panel.isVisible)
+        assertTrue("microphone released", shadowOf(recognizer).isDestroyed)
+        keyboard.result("palette niemand sieht das")
+        assertEquals("Palette", keyboard.text)
+    }
+
+    @Test
+    fun `turning the device ends dictation, also when the keyboard does not come back`() {
+        val recognizer = keyboard.recognizer
+        keyboard.rotate(shown = false)
+        assertFalse(keyboard.service.isInputViewShown)
+        assertTrue("microphone released", shadowOf(recognizer).isDestroyed)
+    }
 }

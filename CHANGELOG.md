@@ -12,6 +12,8 @@ Alle wichtigen Änderungen an Industrial Keyboard. Format nach [Keep a Changelog
 - **Vorschlag im falschen Wort:** Nach ⌫ in einem leeren Feld blieben Vorschläge stehen, wenn der Cursor an eine andere Stelle sprang; ein Tipp darauf setzte das Wort mitten in ein anderes.
 - **Großbuchstaben folgen der Tastatursprache** statt der Gerätesprache: Auf einem türkisch eingestellten Gerät tippte die deutsche Tastatur „KİSTE“.
 - **Diktat mit der Spracherkennung des Geräts:** Pausieren mitten im Satz trug den Satz doppelt ein und ließ „Wird erkannt …“ stehen. ⌫ während des Sprechens verdoppelte den Text ebenfalls (auch mit dem freien Modell). Wer länger als 30 Sekunden ohne Pause sprach, wurde unterbrochen, und das Gesagte stand zweimal im Feld.
+- **Mikrofon und Kamera laufen nach dem Drehen nicht mehr unsichtbar weiter:** Drehte sich das Gerät oder wechselte das Design, während diktiert oder mit der Kamera gescannt wurde, verschwand die Anzeige, aber Diktat und Kamera blieben an und tippten weiter ins Feld. Beides endet jetzt.
+- **Fortlaufender Kamera-Scan bleibt offen,** wenn der Scan-Suffix (Tab, Enter) ins nächste Feld springt, wie dokumentiert. Bisher schloss sich die Kamera nach dem ersten Code. In Passwortfeldern und beim Ausblenden der Tastatur schließt sie sich.
 
 ### Doku
 - Firmierung „ICT Baden“ bzw. „ICT Baden GmbH“ (`LICENSE`, README, Doku, Store-Texte, Info-Bereich der App); `SECURITY.md` nennt security@ict-baden.de und die Sicherheitsupdates für die vorherige Hauptversion, `SUPPORT.md` den Kontakt support@ict-baden.de; `CONTRIBUTING.md` nennt Google ML Kit als nicht quelloffene Ausnahme; Store-Texte: 33 statt 40 Tastatursprachen; englische Texte der App einheitlich britisch („colour“).

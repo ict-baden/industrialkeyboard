@@ -606,7 +606,7 @@ types and decoders of a scan engine are set in DataWedge or the Honeywell settin
 |---|---|---|---|
 | `symbologies` | list of [barcode types](#barcode-types) | `[]` | Codes the camera reads; empty = all |
 | `aim` | `frame`, `center`, `anywhere` | `frame` | `frame`: only codes whose centre is inside the aiming frame. `center`: only the code under the crosshair in the middle – the pick list for labels with many codes. `anywhere`: the whole picture, the code nearest the middle wins |
-| `continuous` | `true` / `false` | `false` | The camera stays open and types every new code (stock taking); the line under the frame counts them. Close with ✕ |
+| `continuous` | `true` / `false` | `false` | The camera stays open and types every new code (stock taking); the line under the frame counts them. It also stays open when the scan suffix or a tap moves to the next field – not in password fields, and not when the keyboard is hidden or the device is turned. Close with ✕ |
 | `duplicateDelayMs` | 0–10000 | `1500` | Continuous mode: the same code counts again only after this time without seeing it |
 | `confirmReads` | 1–3 | `1` | The same code has to be read in this many frames in a row – against misreads of damaged 1D codes |
 | `minLength`, `maxLength` | 0–9999 | `0` | Accepted text length, `0` = no limit. Other codes are ignored and the camera keeps looking |
