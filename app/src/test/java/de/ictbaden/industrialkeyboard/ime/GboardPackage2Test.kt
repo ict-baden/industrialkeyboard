@@ -103,6 +103,15 @@ class GboardPackage2Test {
     }
 
     @Test
+    fun `an entry that is too old does not hide the same text on the clipboard`() {
+        val history = ClipboardHistory()
+        history.add("4711", 0)
+        val later = 2 * ClipboardHistory.MAX_AGE_MS
+        history.offer("4711", later)
+        assertEquals(listOf("4711"), history.items(later).map { it.text })
+    }
+
+    @Test
     fun `a clip removed with the cross stays removed until something is copied`() {
         val history = ClipboardHistory()
         // Panel opens: the current clip is offered (copied while the keyboard was hidden).

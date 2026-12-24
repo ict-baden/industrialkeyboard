@@ -1,8 +1,8 @@
 package de.ictbaden.industrialkeyboard.ime
 
 import android.content.BroadcastReceiver
-import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -336,6 +336,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         useEffective(configChanged = true)
         // Snippets switched off (or nothing left to show) while the panel is open: back to the keys.
         if (toolPanel == Tabs.TOOL_SNIPPETS && !Snippets.reachable(config)) toolPanel = null
+        if (!stored.typing.clipboardHistory) clipboard.clear()
         useSystemDictionary()
         updateSnippetMatch()
         refreshFeatures()
@@ -819,6 +820,10 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         toolPanel = null
         textSelecting = false
         watchClipboard(false)
+        // Copied texts go after an hour, also while the keyboard stays closed.
+        clipboard.expire(SystemClock.elapsedRealtime())
+        handler.removeCallbacks(expireClips)
+        handler.postDelayed(expireClips, ClipboardHistory.MAX_AGE_MS + 1)
     }
 
     /** Also without [onFinishInputView]: a turned device whose app does not show the keyboard again. */
@@ -1430,6 +1435,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     /** Copied texts, only in memory and only with `typing.clipboardHistory`. */
     private val clipboard = ClipboardHistory()
     private var clipboardWatched = false
+    private val expireClips = Runnable { clipboard.expire(SystemClock.elapsedRealtime()) }
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { rememberClip() }
 
     /** A tap in the toolbar or tab bar: panels and settings, or a page (a second tap on it goes back to ABC). */
@@ -1455,7 +1461,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         toolPanel = panel
         if (panel == Tabs.TOOL_MENU) root?.featuresPanel?.show(features())
         // What is on the clipboard now, maybe copied while the keyboard was hidden – unless removed with ×.
-        if (clipboardOpened && config.typing.clipboardHistory) currentClip()?.let { clipboard.offer(it, System.currentTimeMillis()) }
+        if (clipboardOpened && config.typing.clipboardHistory) currentClip()?.let { clipboard.offer(it, SystemClock.elapsedRealtime()) }
         render()
         // The text editing keys replace the letters in place – no pane, so it gets an announcement.
         if (editOpened) root?.announce(AppLanguage.localized(this).getString(R.string.feature_text_editing))
@@ -1573,18 +1579,24 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     private fun rememberClip() {
         if (!config.typing.clipboardHistory) return
         val text = currentClip() ?: return
-        clipboard.add(text, System.currentTimeMillis())
+        clipboard.add(text, SystemClock.elapsedRealtime())
         if (toolPanel == Tabs.TOOL_CLIPBOARD) render()
     }
 
-    /** The current clipboard text, unless it is marked sensitive or the field is a password field. */
+    /**
+     * The current clipboard text, unless it is marked sensitive or the field is a password field. Only
+     * what the clip itself holds: `coerceToText` would open the file of a copied URI and read all of it
+     * here, on the main thread and each time the panel is drawn.
+     */
     private fun currentClip(): String? {
         if (FieldPolicy.isPassword(currentInputEditorInfo?.inputType ?: InputType.TYPE_NULL)) return null
         val clip = runCatching { getSystemService(ClipboardManager::class.java)?.primaryClip }.getOrNull() ?: return null
-        val sensitive = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            clip.description?.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true
-        if (sensitive || clip.itemCount == 0) return null
-        return clip.getItemAt(0)?.coerceToText(this)?.toString()?.takeIf { it.isNotBlank() }
+        // Android defines the mark from 13 on; apps set it on older versions as well.
+        if (clip.description?.extras?.getBoolean(CLIP_IS_SENSITIVE) == true || clip.itemCount == 0) return null
+        val item = clip.getItemAt(0) ?: return null
+        // A copied link may come as a URI; the address of a file means nothing to a text field.
+        val text = item.text ?: item.uri?.takeIf { it.scheme !in FILE_SCHEMES }
+        return text?.toString()?.takeIf { it.isNotBlank() }
     }
 
     /** What the clipboard panel lists: the history, or only the current item when it is off. */
@@ -1592,7 +1604,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         if (toolPanel != Tabs.TOOL_CLIPBOARD) return emptyList()
         // The current clip comes in from the listener and once when the panel opens (setToolPanel),
         // not here: × on it must stay removed when the panel is drawn again.
-        if (config.typing.clipboardHistory) return clipboard.items(System.currentTimeMillis())
+        if (config.typing.clipboardHistory) return clipboard.items(SystemClock.elapsedRealtime())
         return listOfNotNull(currentClip()?.let { ClipItem(0, it, pinned = false, time = 0) })
     }
 
@@ -1971,6 +1983,10 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         const val BEEP_VOLUME = 80
         const val EXTRA_DATAWEDGE_LABEL_TYPE = "com.symbol.datawedge.label_type"
         const val EXTRA_AIM_ID = "aimId"
+
+        /** `ClipDescription.EXTRA_IS_SENSITIVE` (API 33). */
+        const val CLIP_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
+        val FILE_SCHEMES = setOf(ContentResolver.SCHEME_CONTENT, ContentResolver.SCHEME_FILE, ContentResolver.SCHEME_ANDROID_RESOURCE)
         val SCAN_EXTRAS = listOf(
             "com.symbol.datawedge.data_string",
             "data",

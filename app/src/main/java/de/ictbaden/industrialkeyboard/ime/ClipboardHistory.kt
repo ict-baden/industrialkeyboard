@@ -6,6 +6,7 @@ import de.ictbaden.industrialkeyboard.ui.ClipItem
  * Copied texts for the clipboard panel, like Gboard – but only in memory (gone when the keyboard
  * process ends), at most [max] entries, unpinned ones for at most [maxAgeMs]. Sensitive clips
  * (passwords) are never added; the caller decides that. Only used with `typing.clipboardHistory`.
+ * Times are `SystemClock.elapsedRealtime()`: the clock of the device can be changed.
  */
 class ClipboardHistory(private val max: Int = MAX_ITEMS, private val maxAgeMs: Long = MAX_AGE_MS) {
 
@@ -33,14 +34,21 @@ class ClipboardHistory(private val max: Int = MAX_ITEMS, private val maxAgeMs: L
      * unless the user removed it with ×: it stays removed until something is copied again.
      */
     fun offer(text: String, now: Long) {
+        // An entry too old to be listed is no reason to leave out the text on the clipboard.
+        expire(now)
         if (text in dismissed || items.any { it.text == text }) return
         add(text, now)
     }
 
     /** Pinned first, then the rest; newest first; expired unpinned entries are dropped. */
     fun items(now: Long): List<ClipItem> {
-        items.removeAll { !it.pinned && now - it.time > maxAgeMs }
+        expire(now)
         return items.filter { it.pinned } + items.filterNot { it.pinned }
+    }
+
+    /** Forgets unpinned entries that are too old – to be called also while nobody looks at the list. */
+    fun expire(now: Long) {
+        items.removeAll { !it.pinned && now - it.time > maxAgeMs }
     }
 
     fun togglePin(id: Long) {
