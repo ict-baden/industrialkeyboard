@@ -214,7 +214,8 @@ The keyboard reads `industrialkeyboard.json` from
    app or the keyboard has run once)
 2. `/enterprise/usr/` (Zebra, persistent)
 
-A file is applied when the keyboard opens, once per change of its timestamp or size.
+A file is applied when the keyboard opens, once per change of its timestamp or size. It may be up to
+1 MB; larger ones are refused.
 
 Who may write the file decides whether it is trusted:
 
@@ -279,9 +280,13 @@ adb shell rm /data/local/tmp/keyboard.json
 ```
 
 Result code: `-1` = installed, `2` = refused (admin password missing or wrong, or unmanaged
-device without a password), `3` = invalid
-configuration (the message names the problem). Failures are also shown in the keyboard
-settings under **Configuration → Last provisioning error**.
+device without a password), `3` = not installed: invalid
+configuration, or the device storage is full (the message names the problem). Failures are also shown
+in the keyboard settings under **Configuration → Last provisioning error**.
+
+That line shows one error per source. The error of the managed configuration or of a file stays until
+that source is corrected, also when another one was applied meanwhile; the error of a broadcast goes
+with the next configuration that is applied.
 
 ## Updates and signing
 

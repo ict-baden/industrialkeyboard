@@ -245,6 +245,7 @@
     <string name="import_confirm_title">Konfiguration importieren?</string>
     <string name="import_confirm_message">Die aktuellen Einstellungen werden ersetzt.</string>
     <string name="config_imported">Konfiguration importiert</string>
+    <string name="config_not_saved">Die Änderung konnte nicht gespeichert werden. Speicher freigeben und noch einmal versuchen.</string>
 
     <string name="section_info">Info</string>
     <string name="version">Version</string>

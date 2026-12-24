@@ -170,21 +170,19 @@ class SnippetsActivity : AppCompatActivity() {
         val items = store.config.snippets.items
         if (current == null && items.size >= Snippets.MAX_ADMIN) return full(Snippets.MAX_ADMIN)
         dialogs.editSnippet(current, taken(items.filter { it.id != current?.id }), user = false, onSave = { label, text, shortcut ->
-            store.update { config ->
-                val list = config.snippets.items
-                val updated = if (current == null) {
-                    if (list.size >= Snippets.MAX_ADMIN) return@update config
-                    list + Snippet(nextAdminId(list), label, text, shortcut)
-                } else {
-                    list.map { if (it.id == current.id) it.copy(label = label, text = text, shortcut = shortcut) else it }
+            changeAdmin { list ->
+                when {
+                    current != null -> list.map { if (it.id == current.id) it.copy(label = label, text = text, shortcut = shortcut) else it }
+                    list.size >= Snippets.MAX_ADMIN -> list
+                    else -> list + Snippet(nextAdminId(list), label, text, shortcut)
                 }
-                config.copy(snippets = config.snippets.copy(items = updated))
             }
-            true
-        }, onDelete = current?.let { s ->
-            { store.update { config -> config.copy(snippets = config.snippets.copy(items = config.snippets.items.filter { it.id != s.id })) } }
-        })
+        }, onDelete = current?.let { s -> { changeAdmin { list -> list.filter { it.id != s.id } } } })
     }
+
+    /** False (with a message) when the configuration could not be saved: the editor then stays open. */
+    private fun changeAdmin(change: (List<Snippet>) -> List<Snippet>): Boolean =
+        dialogs.saveConfig { store.change { it.copy(snippets = it.snippets.copy(items = change(it.snippets.items))) } }
 
     private fun full(max: Int) = dialogs.toast(dialogs.withCode(resources.getQuantityString(R.plurals.snippet_error_full, max, max), ErrorCodes.SNIPPET_INVALID))
 

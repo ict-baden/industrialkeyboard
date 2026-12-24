@@ -7,7 +7,7 @@ any of the five languages. Source: [`ErrorCodes.kt`](../app/src/main/java/de/ict
 
 | Code | Message (English) | Typical cause |
 |---|---|---|
-| `IK-0100` | Last provisioning error | A configuration from the MDM, a file or a broadcast was rejected; the detail names the source and the JSON field |
+| `IK-0100` | Last provisioning error | A configuration from the MDM, a file or a broadcast was rejected; the detail names the source and the JSON field, one line per source |
 | `IK-0101` | Import failed | Invalid configuration in the import file or the scanned QR code (also a damaged `ICTZ1:` text) |
 | `IK-0102` | Could not read the file | Import file not readable |
 | `IK-0103` | Export failed | Target not writable |
@@ -26,6 +26,7 @@ any of the five languages. Source: [`ErrorCodes.kt`](../app/src/main/java/de/ict
 | `IK-0218` | The language pack could not be stored | Device storage full (about 120 MB are needed while installing). Free storage and try again |
 | `IK-0219` | The language pack cannot be loaded | The installed model is damaged or incomplete. Delete it in *Settings → Typing* and download or import it again |
 | `IK-0106` | The stored configuration cannot be read | Storage error or empty `config.json`: the admin password is unknown, the settings stay locked. Restart; otherwise set the admin password with the EMM (`admin_password`, applied again as long as the file is unreadable) or clear the app's storage |
+| `IK-0112` | The change could not be saved | Writing `files/config.json` failed, usually because the device storage is full. The previous configuration stays in use. Free some storage and make the change again; a configuration from the EMM or a file is applied again by itself, a broadcast has to be sent again (its result is `3`) |
 | `IK-0107` | Invalid snippet (e.g. "Enter a name", "“mfg” is already used by “…”", "At most 50 snippets") | In the [snippet](configuration.md#snippets--snippets) editor: name or text missing or too long (40 / 2000 characters), shortcut not 2–16 letters or already used by another snippet, an own snippet with more than text, `{TAB}` and `{ENTER}`, or the list is full (100 of the organisation, 50 own). Macro errors in the text show `IK-0105` |
 | `IK-0108` | Your snippets could not be read and were reset | The file of the user's own snippets (`files/user-snippets.json`) was damaged. It starts empty; the broken copy is kept as `user-snippets.json.invalid` |
 | `IK-0109` | Your snippet could not be saved | Writing `files/user-snippets.json` failed, usually because the device storage is full (or the list changed in another window meanwhile). The editor stays open with what was entered; free some storage and tap *Save* again. The list on the device is unchanged |

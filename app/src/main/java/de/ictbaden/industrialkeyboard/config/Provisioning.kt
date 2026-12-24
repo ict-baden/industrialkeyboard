@@ -30,7 +30,14 @@ object Provisioning {
     private const val ENTERPRISE_DIR = "/enterprise/usr"
     private const val TAG = "Provisioning"
     private const val PREFS = "provisioning"
+
+    /** One entry per source, followed by its name. */
+    private const val KEY_ERROR = "last_error:"
+
+    /** Up to 2.3: one entry for all sources, so the next one that was fine removed it. */
     private const val KEY_LAST_ERROR = "last_error"
+    private const val MANAGED = "Managed configuration"
+    private const val SAVING = "Configuration"
     private const val SNIPPETS_JSON = "snippets_json"
 
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "provisioning").apply { isDaemon = true } }
@@ -65,7 +72,7 @@ object Provisioning {
     fun scanInputRequested(context: Context): Boolean {
         val sources = buildList {
             context.getSystemService(RestrictionsManager::class.java)?.applicationRestrictions?.getString("config_json")?.let(::add)
-            configFiles(context).filter { it.canRead() }.forEach { file -> runCatching { add(file.readText()) } }
+            configFiles(context).filter { it.canRead() }.forEach { file -> runCatching { add(read(file)) } }
         }
         return sources.any { text ->
             runCatching { JSONObject(ConfigCodec.decode(text)).optJSONObject("scanner")?.optJSONObject("input")?.optBoolean("enabled", false) == true }.getOrDefault(false)
@@ -84,7 +91,8 @@ object Provisioning {
         return dpm.activeAdmins.orEmpty().any { dpm.isDeviceOwnerApp(it.packageName) || dpm.isProfileOwnerApp(it.packageName) }
     }
 
-    fun lastError(context: Context): String? = prefs(context).getString(KEY_LAST_ERROR, null)
+    /** What went wrong, one line per source (`Managed configuration: …`); `null` = nothing. */
+    fun lastError(context: Context): String? = errors(context).values.joinToString("\n").ifEmpty { null }
 
     fun configFiles(context: Context): List<File> = listOfNotNull(
         context.getExternalFilesDir(null)?.let { File(it, CONFIG_FILE_NAME) },
@@ -96,20 +104,20 @@ object Provisioning {
         val fingerprint = fingerprint(restrictions)
         val store = ConfigStore.get(context)
         if (fingerprint == prefs(context).getString("managed", null) && !store.unreadable) return
-        runSource(context, "Managed configuration") {
+        val done = runSource(context, MANAGED) {
             val configJson = restrictions.getString("config_json")?.trim()
             if (!configJson.isNullOrEmpty()) {
                 store.import(ConfigJson.parse(configJson))
             } else if (!restrictions.isEmpty) {
-                store.update { applySimpleKeys(it, restrictions) }
+                store.change { applySimpleKeys(it, restrictions) }
             }
             restrictions.getString("admin_password")?.takeIf { it.isNotEmpty() }?.let { password ->
                 if (!PasswordHasher.verify(password, store.config.adminPasswordHash)) {
-                    store.update { it.copy(adminPasswordHash = PasswordHasher.hash(password)) }
+                    store.change { it.copy(adminPasswordHash = PasswordHasher.hash(password)) }
                 }
             }
         }
-        if (!store.unreadable) prefs(context).edit { putString("managed", fingerprint) }
+        if (done && !store.unreadable) prefs(context).edit { putString("managed", fingerprint) }
     }
 
     /** The single options of the managed configuration schema. */
@@ -253,26 +261,32 @@ object Provisioning {
         val fingerprint = "${file.lastModified()}:${file.length()}"
         val key = "file:${file.path}"
         if (fingerprint == prefs(context).getString(key, null) && !ConfigStore.get(context).unreadable) return
-        var locked = false
-        runSource(context, file.path) {
-            val text = file.readText()
+        val done = runSource(context, file.path) {
+            val text = read(file)
+            var again = false
             try {
                 val config = ConfigJson.parse(text)
                 checkFileAllowed(context, file, text)
                 ConfigStore.get(context).import(config)
-            } catch (e: LockedException) {
-                locked = true
+            } catch (e: ConfigException) {
+                again = e.temporary
                 throw e
             } finally {
                 // A password in plain text must not stay in the app folder once the file has been read,
-                // applied or refused (the error is shown in the settings) – only during the lock it
-                // stays, to be tried again.
-                if (!locked) deleteIfSecret(file, text)
+                // applied or refused (the error is shown in the settings) – only during the lock or
+                // while the storage is full it stays, to be tried again.
+                if (!again) deleteIfSecret(file, text)
             }
         }
         // Also after a refusal, so a wrong password is not counted again on every focus change –
         // but not while locked: then the file is tried again (costs no attempt) until the lock ends.
-        if (!locked && !ConfigStore.get(context).unreadable) prefs(context).edit { putString(key, fingerprint) }
+        if (done && !ConfigStore.get(context).unreadable) prefs(context).edit { putString(key, fingerprint) }
+    }
+
+    /** The text of a configuration file, with the limit of [ConfigCodec]: a wrong file of some 100 MB would take all memory at every start. */
+    private fun read(file: File): String {
+        if (file.length() > ConfigCodec.MAX_INFLATED) throw ConfigException("The file is larger than 1 MB")
+        return file.readText()
     }
 
     private fun deleteIfSecret(file: File, raw: String) {
@@ -283,7 +297,7 @@ object Provisioning {
         }
     }
 
-    private class LockedException : ConfigException("Refused: locked after too many wrong passwords, tried again in a few minutes")
+    private class LockedException : ConfigException("Refused: locked after too many wrong passwords, tried again in a few minutes", temporary = true)
 
     /**
      * `/enterprise/usr` is written by Zebra's MX (StageNow, EMM) only. The app folder is reachable
@@ -305,20 +319,51 @@ object Provisioning {
         }
     }
 
-    /** Remembers the outcome of a configuration source for the settings screen (`null` = applied). */
+    /**
+     * Remembers the outcome of a configuration source for the settings screen (`null` = applied). An
+     * applied one also removes the errors of events (a broadcast, a stored file that was reset), but
+     * not of a source that still holds a faulty configuration.
+     */
     fun report(context: Context, source: String, error: String?) {
-        prefs(context).edit { if (error == null) remove(KEY_LAST_ERROR) else putString(KEY_LAST_ERROR, "$source: $error") }
+        val known = errors(context).keys
+        val gone = if (error != null) emptyList() else known.filter { it == source || !stands(context, it) }
+        if (error == null && gone.isEmpty()) return
+        prefs(context).edit {
+            gone.forEach { remove(KEY_ERROR + it) }
+            if (error != null) putString(KEY_ERROR + source, "$source: $error")
+        }
     }
 
-    private fun runSource(context: Context, source: String, block: () -> Unit) {
-        try {
-            block()
-            report(context, source, null)
-            Log.i(TAG, "Applied configuration from $source")
-        } catch (e: Exception) {
-            Log.e(TAG, "Configuration from $source rejected", e)
-            report(context, source, e.message)
+    /** Outcome of saving a change made on the device; `null` = saved, which says nothing about the other sources. */
+    fun reportSave(context: Context, error: String?) {
+        if (error != null) report(context, SAVING, error) else if (SAVING in errors(context)) prefs(context).edit { remove(KEY_ERROR + SAVING) }
+    }
+
+    /** The managed configuration or a file: its error stands until the EMM or the administrator changes it. */
+    private fun stands(context: Context, source: String) = source == MANAGED || configFiles(context).any { it.path == source && it.exists() }
+
+    /** Errors by source. */
+    private fun errors(context: Context): Map<String, String> {
+        val prefs = prefs(context)
+        prefs.getString(KEY_LAST_ERROR, null)?.let { old ->
+            prefs.edit {
+                remove(KEY_LAST_ERROR)
+                putString(KEY_ERROR + old.substringBefore(": "), old)
+            }
         }
+        return prefs.all.filterKeys { it.startsWith(KEY_ERROR) }.map { (key, text) -> key.removePrefix(KEY_ERROR) to text.toString() }.toMap().toSortedMap()
+    }
+
+    /** Applies one source and remembers the outcome; false = to be tried again on the next check. */
+    private fun runSource(context: Context, source: String, block: () -> Unit): Boolean = try {
+        block()
+        report(context, source, null)
+        Log.i(TAG, "Applied configuration from $source")
+        true
+    } catch (e: Exception) {
+        Log.e(TAG, "Configuration from $source rejected", e)
+        report(context, source, e.message)
+        (e as? ConfigException)?.temporary != true
     }
 
     private fun fingerprint(bundle: Bundle): String =

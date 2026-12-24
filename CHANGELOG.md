@@ -24,6 +24,9 @@ Alle wichtigen Änderungen an Industrial Keyboard. Format nach [Keep a Changelog
 - **Importierte Sprachpakete in anderen Sprachen werden benutzt:** Ein französisches Vosk-Modell ließ sich importieren, die französische Tastatur diktierte aber weiter Englisch, und löschen konnte man es nicht. Jetzt gilt zuerst das Paket der Tastatursprache; jedes installierte Paket hat eine eigene Zeile mit Größe und Löschen. Chinesische Modelle (`vosk-model-small-cn-…`) werden der chinesischen Tastatur zugeordnet.
 - **Fehlermeldungen beim Diktat** standen in einer Zeile und waren abgeschnitten, samt Fehlercode; sie brechen jetzt um.
 - **Fehlgeschlagener Import eines Sprachpakets** wird auch dann gemeldet, wenn die Sprache schon installiert ist.
+- **Verteilungsfehler gehen nicht mehr verloren:** Eine fehlerhafte Managed Configuration verschwand aus „Letzter Fehler bei der Verteilung“, sobald danach eine gültige Datei angewandt wurde. Jede Quelle hat jetzt ihre eigene Zeile, die bleibt, bis die Quelle berichtigt ist.
+- **Voller Speicher:** Ließ sich eine Änderung nicht speichern, stürzten Einstellungen oder Tastatur ab. Jetzt bleibt die bisherige Konfiguration, die Einstellungen melden `IK-0112`, `INSTALL_CONFIG` antwortet mit `3`, und Managed Configuration und Dateien werden später noch einmal angewandt.
+- **Zu große Konfigurationsdatei:** Eine falsche `industrialkeyboard.json` mit über 100 MB konnte die Tastatur bei jedem Start abstürzen lassen. Dateien über 1 MB werden jetzt mit einer Meldung abgelehnt.
 
 ### Sicherheit
 - **Kein Text mehr über nachgebaute NFC-Meldungen:** Jede App konnte die NFC-Verarbeitung der Tastatur ohne Tag starten und so beliebig viel Text in das offene Feld tippen. Ohne Tag nimmt die Tastatur jetzt nichts mehr an, mit Tag höchstens 8192 Zeichen wie beim Scan. Was offen bleibt, steht unter [Grenzen](docs/limitations.md#security-limits).

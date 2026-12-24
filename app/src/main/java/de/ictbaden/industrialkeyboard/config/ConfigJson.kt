@@ -7,7 +7,8 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.util.regex.Pattern
 
-open class ConfigException(message: String) : Exception(message)
+/** [temporary]: not the configuration is at fault, its source is applied again later (see [Provisioning]). */
+open class ConfigException(message: String, val temporary: Boolean = false) : Exception(message)
 
 /** The JSON configuration format (version 1). */
 object ConfigJson {

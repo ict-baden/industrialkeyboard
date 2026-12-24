@@ -20,7 +20,7 @@ object Migrations {
             // Only the defaults are known now; the stored configuration is migrated once it can be read.
             if (store.unreadable) return
             if (!Provisioning.scanInputRequested(context)) {
-                store.update { it.copy(scanner = it.scanner.copy(input = it.scanner.input.copy(enabled = false))) }
+                store.change { it.copy(scanner = it.scanner.copy(input = it.scanner.input.copy(enabled = false))) }
             }
             prefs.edit { putBoolean(SCAN_INPUT_OFF, true) }
         } catch (e: Exception) {

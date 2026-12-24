@@ -27,6 +27,9 @@ object ErrorCodes {
 
     /** The personal dictionary could not be written to `files/personal-dictionary.json`; also an invalid word in its editor. */
     const val PERSONAL_DICTIONARY_SAVE_FAILED = "IK-0111"
+
+    /** A change of the configuration could not be written to `files/config.json` (storage full); the previous one stays. */
+    const val CONFIG_NOT_SAVED = "IK-0112"
     const val CAMERA_PERMISSION = "IK-0200"
     const val CAMERA_FAILED = "IK-0201"
     const val MIC_PERMISSION = "IK-0210"

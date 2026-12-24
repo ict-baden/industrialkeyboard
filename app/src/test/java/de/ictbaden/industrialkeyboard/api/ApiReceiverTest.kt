@@ -1,10 +1,14 @@
 package de.ictbaden.industrialkeyboard.api
 
+import android.app.Application
 import android.app.admin.DevicePolicyManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.BadParcelableException
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.ictbaden.industrialkeyboard.config.ConfigStore
@@ -12,7 +16,9 @@ import de.ictbaden.industrialkeyboard.config.KeyboardConfig
 import de.ictbaden.industrialkeyboard.config.PasswordGuard
 import de.ictbaden.industrialkeyboard.config.PasswordHasher
 import de.ictbaden.industrialkeyboard.config.Provisioning
+import de.ictbaden.industrialkeyboard.config.fillStorage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -82,6 +88,33 @@ class ApiReceiverTest {
         ApiReceiver().onReceive(context, intent)
         val error = Provisioning.lastError(context).orEmpty()
         assertTrue(error, error.contains("Invalid JSON") && !error.contains("new-secret-42"))
+    }
+
+    @Test
+    fun `without free storage the sender is not told that it worked`() {
+        store.import(KeyboardConfig(adminPasswordHash = PasswordHasher.hash("secret")))
+        val full = fillStorage(context.filesDir)
+        val results = mutableListOf<Int>()
+        val end = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                results += resultCode
+            }
+        }
+        val app = context as Application
+        app.registerReceiver(ApiReceiver(), IntentFilter(KeyboardApi.ACTION_INSTALL_CONFIG), Context.RECEIVER_EXPORTED)
+        fun install() {
+            val intent = Intent(KeyboardApi.ACTION_INSTALL_CONFIG).putExtra(KeyboardApi.EXTRA_CONFIG, """{"language":"fr"}""").putExtra(KeyboardApi.EXTRA_PASSWORD, "secret")
+            app.sendOrderedBroadcast(intent, null, end, null, 0, null, null)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        install()
+        assertEquals("auto", store.config.language)
+        assertTrue(Provisioning.lastError(context).orEmpty(), Provisioning.lastError(context).orEmpty().startsWith("Broadcast: IK-0112"))
+        assertTrue(full.deleteRecursively())
+        install()
+        assertEquals("fr", store.config.language)
+        assertEquals(listOf(KeyboardApi.RESULT_INVALID, KeyboardApi.RESULT_OK), results)
+        assertNull(Provisioning.lastError(context))
     }
 
     @Test

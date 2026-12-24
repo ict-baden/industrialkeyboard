@@ -5,15 +5,22 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import de.ictbaden.industrialkeyboard.app.ErrorCodes
 import org.json.JSONTokener
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 
+/** The storage took no new `config.json` (full, I/O error): the configuration from before stays in use. */
+class NotSavedException(reason: String?) :
+    ConfigException("${ErrorCodes.CONFIG_NOT_SAVED}: could not be saved, the previous configuration stays ($reason)", temporary = true)
+
 /** Process-wide holder of the persisted [KeyboardConfig] (`files/config.json`) with change listeners. */
 class ConfigStore @VisibleForTesting internal constructor(
     private val file: File,
+    /** Something was saved (`null`), or [update] could not save and nobody else says so. */
+    private val onSave: (String?) -> Unit = {},
     private val onLoadError: (String) -> Unit = {},
 ) {
 
@@ -37,15 +44,31 @@ class ConfigStore @VisibleForTesting internal constructor(
 
     fun removeListener(listener: (KeyboardConfig) -> Unit) = listeners.remove(listener)
 
+    /** [change] for callers with nobody to tell: if it cannot be saved, the configuration stays as it was and the settings show the error. */
+    fun update(transform: (KeyboardConfig) -> KeyboardConfig): KeyboardConfig = try {
+        change(transform)
+    } catch (e: NotSavedException) {
+        onSave(e.message)
+        config
+    }
+
+    /** Applies [transform] and saves the result; throws [NotSavedException] and changes nothing if that fails. */
     @Synchronized
-    fun update(transform: (KeyboardConfig) -> KeyboardConfig): KeyboardConfig {
+    fun change(transform: (KeyboardConfig) -> KeyboardConfig): KeyboardConfig {
         if (unreadable) readAgain()
         val updated = transform(config)
         if (updated == config) return updated
         // Saving over an unreadable file would replace its configuration and password for good with
         // the defaults and a password nobody knows. Only a new admin password is known again.
         if (!unreadable || (updated.adminPasswordHash != null && updated.adminPasswordHash != config.adminPasswordHash)) {
-            save(updated)
+            try {
+                save(updated)
+            } catch (e: IOException) {
+                throw notSaved(e)
+            } catch (e: IllegalStateException) {
+                throw notSaved(e)
+            }
+            onSave(null)
             unreadable = false
         }
         config = updated
@@ -53,8 +76,16 @@ class ConfigStore @VisibleForTesting internal constructor(
         return updated
     }
 
-    /** Replaces the configuration with [imported], keeping the admin password when the import sets none. */
-    fun import(imported: KeyboardConfig): KeyboardConfig = update { current ->
+    private fun notSaved(cause: Exception): NotSavedException {
+        Log.e(TAG, "Could not save the configuration", cause)
+        return NotSavedException(cause.message)
+    }
+
+    /**
+     * Replaces the configuration with [imported], keeping the admin password when the import sets
+     * none; throws [NotSavedException] like [change].
+     */
+    fun import(imported: KeyboardConfig): KeyboardConfig = change { current ->
         imported.copy(adminPasswordHash = imported.adminPasswordHash ?: current.adminPasswordHash)
     }
 
@@ -137,9 +168,15 @@ class ConfigStore @VisibleForTesting internal constructor(
     private fun save(config: KeyboardConfig) {
         val tmp = File(file.parentFile, "${file.name}.tmp")
         // On the storage before the rename, so a power loss leaves the old or the new file, not an empty one.
-        FileOutputStream(tmp).use {
-            it.write(ConfigJson.write(config).toByteArray())
-            it.fd.sync()
+        try {
+            FileOutputStream(tmp).use {
+                it.write(ConfigJson.write(config).toByteArray())
+                it.fd.sync()
+            }
+        } catch (e: IOException) {
+            // Half a file only takes the space that is missing.
+            tmp.delete()
+            throw e
         }
         if (!tmp.renameTo(file)) {
             file.delete()
@@ -158,7 +195,11 @@ class ConfigStore @VisibleForTesting internal constructor(
 
         fun get(context: Context): ConfigStore = instance ?: synchronized(this) {
             val app = context.applicationContext
-            instance ?: ConfigStore(File(app.filesDir, "config.json")) { Provisioning.report(app, "Stored configuration", it) }.also { instance = it }
+            instance ?: ConfigStore(
+                File(app.filesDir, "config.json"),
+                onLoadError = { Provisioning.report(app, "Stored configuration", it) },
+                onSave = { Provisioning.reportSave(app, it) },
+            ).also { instance = it }
         }
 
         /** Forgets the cached store so the next [get] reads the file again (tests). */

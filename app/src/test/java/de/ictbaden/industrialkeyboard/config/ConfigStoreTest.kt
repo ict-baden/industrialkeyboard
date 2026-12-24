@@ -1,15 +1,18 @@
 package de.ictbaden.industrialkeyboard.config
 
+import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 
@@ -81,6 +84,36 @@ class ConfigStoreTest {
         val hash = PasswordHasher.hash("secret")
         file.writeText("""{"version":1,"adminPasswordHash":"$hash","appea""")
         assertEquals(hash, ConfigStore(file).config.adminPasswordHash)
+    }
+
+    @Test
+    fun `without free storage a change is dropped and reported, and the old configuration stays`() {
+        val saved = mutableListOf<String?>()
+        val store = ConfigStore(file, onSave = { saved += it })
+        store.update { it.copy(language = "fr") }
+        shadowOf(Looper.getMainLooper()).idle()
+        val told = mutableListOf<KeyboardConfig>()
+        store.addListener { told += it }
+        val full = fillStorage(folder.root)
+
+        assertEquals("fr", store.update { it.copy(language = "de") }.language)
+        assertEquals("fr", store.config.language)
+        assertEquals(2, saved.size)
+        assertNull(saved[0])
+        assertTrue(saved[1], saved[1].orEmpty().startsWith("IK-0112: could not be saved"))
+        // For whoever says it himself: as an exception, here also of an import (file, EMM, broadcast).
+        assertThrows(ConfigException::class.java) { store.import(KeyboardConfig(language = "de")) }
+        assertThrows(NotSavedException::class.java) { store.change { it.copy(language = "de") } }
+        assertEquals("fr", store.config.language)
+        assertEquals("fr", ConfigStore(file).config.language)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("nothing changed", told.isEmpty())
+
+        assertTrue(full.deleteRecursively())
+        assertEquals("de", store.update { it.copy(language = "de") }.language)
+        assertEquals(3, saved.size)
+        assertNull(saved.last())
+        assertEquals("de", ConfigStore(file).config.language)
     }
 
     @Test

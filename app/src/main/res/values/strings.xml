@@ -258,6 +258,7 @@
     <string name="import_confirm_title">Import configuration?</string>
     <string name="import_confirm_message">The current settings will be replaced.</string>
     <string name="config_imported">Configuration imported</string>
+    <string name="config_not_saved">The change could not be saved. Free some storage and try again.</string>
 
     <!-- Settings: info -->
     <string name="section_info">Info</string>

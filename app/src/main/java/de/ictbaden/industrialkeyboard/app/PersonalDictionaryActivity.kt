@@ -95,6 +95,11 @@ class PersonalDictionaryActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private fun rebuild() {
+        content.removeAllViews()
+        build()
+    }
+
     private fun build() {
         content.addView(ui.card(listOf(ui.row(R.drawable.ic_info, getString(R.string.personal_dictionary_note), null, onClick = null))))
         content.addView(ui.section(getString(R.string.personal_dictionary_title)))
@@ -103,7 +108,7 @@ class PersonalDictionaryActivity : AppCompatActivity() {
                 listOf(
                     // The same switch as in the settings: a configuration saved by 2.1 has it off.
                     ui.switchRow(R.drawable.ic_keyboard, getString(R.string.personal_dictionary_switch), getString(R.string.personal_dictionary_switch_summary), store.config.typing.personalDictionary) { on ->
-                        store.update { it.copy(typing = it.typing.copy(personalDictionary = on)) }
+                        if (!dialogs.saveConfig { store.change { it.copy(typing = it.typing.copy(personalDictionary = on)) } }) rebuild()
                     },
                     ui.row(R.drawable.ic_text, getString(R.string.personal_dictionary_add), null) { edit(null) },
                     ui.row(R.drawable.ic_text, getString(R.string.personal_dictionary_import), getString(R.string.personal_dictionary_import_summary)) {
@@ -196,9 +201,8 @@ class PersonalDictionaryActivity : AppCompatActivity() {
     /** Whoever adds words wants them offered: switches them on (a configuration saved by 2.1 has them off). */
     private fun switchOn() {
         if (store.config.typing.personalDictionary) return
-        store.update { it.copy(typing = it.typing.copy(personalDictionary = true)) }
-        content.removeAllViews()
-        build()
+        if (!dialogs.saveConfig { store.change { it.copy(typing = it.typing.copy(personalDictionary = true)) } }) return
+        rebuild()
         dialogs.toast(getString(R.string.personal_dictionary_switched_on))
     }
 

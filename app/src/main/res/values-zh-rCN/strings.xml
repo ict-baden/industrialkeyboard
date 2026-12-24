@@ -245,6 +245,7 @@
     <string name="import_confirm_title">要导入配置吗？</string>
     <string name="import_confirm_message">当前设置将被替换。</string>
     <string name="config_imported">配置已导入</string>
+    <string name="config_not_saved">无法保存更改。请释放存储空间后重试。</string>
 
     <string name="section_info">信息</string>
     <string name="version">版本</string>

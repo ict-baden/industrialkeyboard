@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -134,6 +135,92 @@ class ProvisioningTest {
         assertEquals("{ENTER}{ENTER}", scanner.data.suffix)
         assertEquals(AimMode.CENTER, scanner.camera.aim)
         assertEquals(setOf(Symbology.EAN13, Symbology.QR), scanner.camera.symbologies)
+    }
+
+    @Test
+    fun `a file of several megabytes is refused once, not read at every start`() {
+        write("""{"language":"fr"}""" + " ".repeat(2_000_000), 1_000_000)
+        Provisioning.applyAll(context)
+        assertEquals("auto", store.config.language)
+        assertEquals("${appFile.path}: The file is larger than 1 MB", Provisioning.lastError(context))
+        // Marked as done: the error comes back only with another file.
+        context.getSharedPreferences("provisioning", Context.MODE_PRIVATE).edit().remove("last_error:${appFile.path}").commit()
+        Provisioning.applyAll(context)
+        assertNull(Provisioning.lastError(context))
+        assertFalse(Provisioning.scanInputRequested(context))
+    }
+
+    @Test
+    fun `an error stays until its own source is corrected`() {
+        restrict("config_json" to """{"layout":{"alphabet":"qwerz"}}""")
+        write("""{"language":"fr"}""", 1_000_000)
+        Provisioning.applyAll(context)
+        assertEquals("fr", store.config.language)
+        val error = Provisioning.lastError(context).orEmpty()
+        assertTrue(error, error.startsWith("Managed configuration: layout.alphabet"))
+
+        // A second source with an error: both are shown.
+        write("""{"language":"xx"}""", 2_000_000)
+        Provisioning.applyAll(context)
+        assertEquals(setOf(appFile.path, "Managed configuration"), Provisioning.lastError(context).orEmpty().lines().map { it.substringBefore(": ") }.toSet())
+
+        write("""{"language":"fr"}""", 3_000_000)
+        Provisioning.applyAll(context)
+        assertEquals(error, Provisioning.lastError(context))
+        restrict("config_json" to """{"language":"de"}""")
+        Provisioning.applyAll(context)
+        assertEquals("de", store.config.language)
+        assertNull(Provisioning.lastError(context))
+    }
+
+    @Test
+    fun `errors of the past go with the next configuration that is applied`() {
+        // A broadcast that was refused, and the error of a file that was removed instead of corrected.
+        Provisioning.report(context, "Broadcast", "Admin password missing or wrong")
+        write("""{"language":"xx"}""", 1_000_000)
+        Provisioning.applyAll(context)
+        assertEquals(2, Provisioning.lastError(context).orEmpty().lines().size)
+        assertTrue(appFile.delete())
+        restrict("language" to "de")
+        Provisioning.applyAll(context)
+        assertNull(Provisioning.lastError(context))
+    }
+
+    @Test
+    fun `an error stored by 2·3 is kept and belongs to its source`() {
+        val prefs = context.getSharedPreferences("provisioning", Context.MODE_PRIVATE)
+        prefs.edit().putString("last_error", "Managed configuration: layout.alphabet: unknown value").commit()
+        assertEquals("Managed configuration: layout.alphabet: unknown value", Provisioning.lastError(context))
+        assertFalse(prefs.contains("last_error"))
+        prefs.edit().putString("last_error", "Broadcast: an old one").commit()
+        Provisioning.report(context, "Broadcast", "a new one")
+        assertEquals(listOf("Broadcast: a new one", "Managed configuration: layout.alphabet: unknown value"), Provisioning.lastError(context).orEmpty().lines())
+        restrict("language" to "de")
+        Provisioning.applyAll(context)
+        assertNull(Provisioning.lastError(context))
+    }
+
+    @Test
+    fun `without free storage every source is tried again, and a file with a password stays`() {
+        val full = fillStorage(context.filesDir)
+        restrict("theme" to "dark")
+        write("""{"language":"fr","adminPassword":"new"}""", 1_000_000)
+        Provisioning.applyAll(context)
+        assertEquals(KeyboardConfig(), store.config)
+        val lines = Provisioning.lastError(context).orEmpty().lines()
+        assertEquals(lines.toString(), 2, lines.size)
+        lines.forEach { assertTrue(it, it.contains("IK-0112")) }
+        assertTrue(appFile.exists())
+        val prefs = context.getSharedPreferences("provisioning", Context.MODE_PRIVATE)
+        assertFalse("not marked as done", prefs.contains("managed") || prefs.contains("file:${appFile.path}"))
+
+        assertTrue(full.deleteRecursively())
+        Provisioning.applyAll(context)
+        assertTrue(prefs.contains("managed"))
+        assertEquals("fr", store.config.language)
+        assertTrue(PasswordHasher.verify("new", store.config.adminPasswordHash))
+        assertNull(Provisioning.lastError(context))
+        assertFalse("deleted once it is applied", appFile.exists())
     }
 
     @Test

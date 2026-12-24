@@ -14,6 +14,7 @@ import androidx.appcompat.app.AlertDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import de.ictbaden.industrialkeyboard.R
+import de.ictbaden.industrialkeyboard.config.NotSavedException
 import de.ictbaden.industrialkeyboard.config.PasswordGuard
 import de.ictbaden.industrialkeyboard.config.PasswordHasher
 import de.ictbaden.industrialkeyboard.config.Snippet
@@ -296,6 +297,15 @@ class Dialogs(private val activity: Activity, private val ui: Ui) {
             .setPositiveButton(R.string.button_ok, null)
             .setOnDismissListener { onClose() }
             .show()
+    }
+
+    /** Runs a [change] of the configuration (`ConfigStore.change`, `import`); false, with a message, if it could not be saved. */
+    fun saveConfig(change: () -> Unit): Boolean = try {
+        change()
+        true
+    } catch (_: NotSavedException) {
+        toast(withCode(s(R.string.config_not_saved), ErrorCodes.CONFIG_NOT_SAVED))
+        false
     }
 
     fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()

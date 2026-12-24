@@ -312,7 +312,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun update(transform: (KeyboardConfig) -> KeyboardConfig) {
-        store.update(transform)
+        // Not saved: the row goes back to what is in use.
+        if (!dialogs.saveConfig { store.change(transform) }) render()
     }
 
     private fun render() {
@@ -688,7 +689,7 @@ class SettingsActivity : AppCompatActivity() {
                     },
                     ui.row(R.drawable.ic_restart, getString(R.string.reset_defaults), getString(R.string.reset_defaults_summary)) {
                         dialogs.confirm(getString(R.string.reset_confirm_title), getString(R.string.reset_confirm_message), getString(R.string.button_reset)) {
-                            resetToDefaults(store, toggles)
+                            dialogs.saveConfig { resetToDefaults(store, toggles) }
                         }
                     },
                     ui.row(R.drawable.ic_key, getString(R.string.admin_password), getString(if (c.adminPasswordHash == null) R.string.password_not_set else R.string.password_set)) {
@@ -1352,8 +1353,7 @@ class SettingsActivity : AppCompatActivity() {
             return
         }
         dialogs.confirm(getString(R.string.import_confirm_title), getString(R.string.import_confirm_message), getString(R.string.button_import)) {
-            store.import(imported)
-            dialogs.toast(getString(R.string.config_imported))
+            if (dialogs.saveConfig { store.import(imported) }) dialogs.toast(getString(R.string.config_imported))
         }
     }
 
@@ -1366,7 +1366,7 @@ class SettingsActivity : AppCompatActivity() {
         /** "Reset to defaults": the configuration (admin password kept) and the quick toggles of this device. */
         @VisibleForTesting
         internal fun resetToDefaults(store: ConfigStore, toggles: QuickToggleStore) {
-            store.update { KeyboardConfig(adminPasswordHash = it.adminPasswordHash) }
+            store.change { KeyboardConfig(adminPasswordHash = it.adminPasswordHash) }
             toggles.clear()
         }
 
