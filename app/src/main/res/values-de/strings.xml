@@ -207,6 +207,13 @@
     <string name="value_removed">Entfernt</string>
     <string name="data_replace">Ersetzungen</string>
     <string name="data_rules">Regeln</string>
+    <string name="data_reject_feedback">Abgelehnte Scans melden</string>
+    <string name="data_reject_feedback_summary">Hinweis, Ton und Vibration, wenn ein gescannter Code nicht getippt wird</string>
+    <string name="scan_rejected">Scan nicht zugelassen</string>
+    <string name="scan_rejected_type">Scan nicht zugelassen: %1$s</string>
+    <string name="scan_rejected_password">Kein Scan in Passwortfelder</string>
+    <string name="scan_rejected_no_text">Dieses Feld nimmt keinen gescannten Text an</string>
+    <string name="scan_rejected_long">Der Barcode ist zu lang</string>
     <string name="number_range">%1$d–%2$d</string>
     <string name="text_hint">Text</string>
     <string name="export_barcode">Als Barcode exportieren</string>
@@ -342,6 +349,8 @@
     <string name="mc_scan_prefix_description">Wird vor jedem Barcode getippt. Text und Kürzel wie {TAB}; leer = aktuelle Einstellung bleibt.</string>
     <string name="mc_scan_suffix_title">Scan-Suffix</string>
     <string name="mc_scan_suffix_description">Wird nach jedem Barcode statt Enter/Tab getippt, z. B. {TAB} oder {ENTER}; leer = aktuelle Einstellung bleibt.</string>
+    <string name="mc_scan_reject_feedback_title">Abgelehnte Scans melden</string>
+    <string name="mc_scan_reject_feedback_description">Hinweis, Ton und Vibration, wenn ein Scan wegen der Regeln in config_json, in einem Passwortfeld oder wegen seiner Länge nicht getippt wird (Vorgabe aus).</string>
     <string name="mc_camera_aim_title">Kamera: Zielen</string>
     <string name="mc_camera_aim_description">Welche Codes im Kamerabild zählen.</string>
     <string name="mc_camera_continuous_title">Kamera: Dauerscan</string>

@@ -207,6 +207,13 @@
     <string name="value_removed">Supprimé</string>
     <string name="data_replace">Remplacements</string>
     <string name="data_rules">Règles</string>
+    <string name="data_reject_feedback">Signaler les scans refusés</string>
+    <string name="data_reject_feedback_summary">Message, son et vibration quand un code scanné n’est pas saisi</string>
+    <string name="scan_rejected">Scan non autorisé</string>
+    <string name="scan_rejected_type">Scan non autorisé : %1$s</string>
+    <string name="scan_rejected_password">Pas de scan dans les champs de mot de passe</string>
+    <string name="scan_rejected_no_text">Ce champ n’accepte pas de texte scanné</string>
+    <string name="scan_rejected_long">Le code-barres est trop long</string>
     <string name="number_range">%1$d–%2$d</string>
     <string name="text_hint">Texte</string>
     <string name="export_barcode">Exporter en code-barres</string>
@@ -342,6 +349,8 @@
     <string name="mc_scan_prefix_description">Saisi avant chaque code. Texte et commandes comme {TAB} ; vide = le réglage actuel reste.</string>
     <string name="mc_scan_suffix_title">Suffixe de scan</string>
     <string name="mc_scan_suffix_description">Saisi après chaque code à la place d’Entrée/Tab, p. ex. {TAB} ou {ENTER} ; vide = le réglage actuel reste.</string>
+    <string name="mc_scan_reject_feedback_title">Signaler les scans refusés</string>
+    <string name="mc_scan_reject_feedback_description">Message, son et vibration quand un scan n’est pas saisi à cause des règles de config_json, dans un champ de mot de passe ou à cause de sa longueur (désactivé par défaut).</string>
     <string name="mc_camera_aim_title">Caméra : visée</string>
     <string name="mc_camera_aim_description">Quels codes de l’image de la caméra comptent.</string>
     <string name="mc_camera_continuous_title">Caméra : scan continu</string>

@@ -77,6 +77,7 @@ import de.ictbaden.industrialkeyboard.layout.TextEditing
 import de.ictbaden.industrialkeyboard.scanner.CameraScanner
 import de.ictbaden.industrialkeyboard.scanner.HardwareScanner
 import de.ictbaden.industrialkeyboard.scanner.ScanFormatter
+import de.ictbaden.industrialkeyboard.scanner.ScanRejection
 import de.ictbaden.industrialkeyboard.scanner.ScanTrigger
 import de.ictbaden.industrialkeyboard.scanner.Symbologies
 import de.ictbaden.industrialkeyboard.suggest.Dictionaries
@@ -1772,7 +1773,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         val inputType = currentInputEditorInfo?.inputType ?: InputType.TYPE_NULL
         val refusal = ScanInputPolicy.refusal(settings, sender, isInputViewShown, inputType, data)
         if (refusal != null) {
-            Log.w(TAG, "Scan broadcast ignored: $refusal")
+            Log.w(TAG, "Scan broadcast ignored: ${refusal.log}")
+            refusal.rejection?.let { reject(it, null, config.feedback.sound, config.feedback.vibrate) }
             return
         }
         val symbology = Symbologies.fromDataWedge(intent.safeString(EXTRA_DATAWEDGE_LABEL_TYPE))
@@ -1780,10 +1782,37 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         val output = ScanFormatter.format(data ?: return, symbology, config.scanner.data)
         if (output == null) {
             Log.i(TAG, "Scan broadcast dropped by scanner.data (${symbology?.key ?: "unknown type"}, ${data.length} characters)")
+            reject(ScanRejection.NOT_ALLOWED, symbology, config.feedback.sound, config.feedback.vibrate)
+            setScanning(false)
             return
         }
         typeScan(output)
         setScanning(false)
+    }
+
+    /** When the user was last told about a scan that is not typed, and the message still on the screen. */
+    private var rejectedAt: Long? = null
+    private var rejectToast: Toast? = null
+
+    /**
+     * Tells the user that a scan was not typed (`scanner.data.rejectFeedback`): the scanner itself has
+     * beeped as usual. At most once a second, whoever sends the scans. Neither the message nor the log
+     * says what is in the code.
+     */
+    private fun reject(rejection: ScanRejection, symbology: Symbology?, sound: Boolean, vibrate: Boolean, show: (String) -> Unit = ::showRejectToast) {
+        if (!config.scanner.data.rejectFeedback) return
+        val now = SystemClock.elapsedRealtime()
+        rejectedAt?.let { if (now - it < REJECT_PAUSE_MS) return }
+        rejectedAt = now
+        if (vibrate) feedback.rejected()
+        if (sound) tone(ToneGenerator.TONE_PROP_NACK, NACK_MS)
+        show(rejection.message(AppLanguage.localized(this).resources, symbology))
+    }
+
+    /** Replaces the one before: Android would show them one after another, long after the last scan. */
+    private fun showRejectToast(text: String) {
+        rejectToast?.cancel()
+        rejectToast = Toast.makeText(this, text, Toast.LENGTH_SHORT).also { it.show() }
     }
 
     /** Types a formatted barcode: prefix macro, text, suffix macro (or the old Enter/Tab/nothing). */
@@ -1818,7 +1847,10 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
             CameraPermissionActivity.start(this)
             return
         }
-        val cam = camera ?: CameraScanner(this, ::onCameraScan, ::onCameraError).also { camera = it }
+        val cam = camera ?: CameraScanner(this, ::onCameraScan, ::onCameraError).also {
+            it.onRejected = ::onCameraReject
+            camera = it
+        }
         val settings = config.scanner.camera
         val ocr = config.scanner.ocr
         cam.settings = settings
@@ -1905,6 +1937,16 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         typeScan(output)
     }
 
+    /** The camera is held on a code that is not typed; it stays open and looks for another one. */
+    private fun onCameraReject(symbology: Symbology?) {
+        if (cameraWithoutField) return
+        val settings = config.scanner.camera
+        reject(ScanRejection.NOT_ALLOWED, symbology, settings.beep, settings.vibrate) { message ->
+            root?.camera?.showNotice(message)
+            root?.announce(message)
+        }
+    }
+
     /** A tag from [NfcTagActivity][de.ictbaden.industrialkeyboard.app.NfcTagActivity]; `false` = no field now. */
     private fun typeNfc(text: String): Boolean {
         if (!isInputViewShown || currentInputConnection == null) return false
@@ -1912,6 +1954,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         val output = ScanFormatter.format(text, Symbology.NFC, config.scanner.data)
         if (output == null) {
             Log.i(TAG, "NFC tag dropped by scanner.data (${text.length} characters)")
+            reject(ScanRejection.NOT_ALLOWED, Symbology.NFC, settings.beep, settings.vibrate)
             return true
         }
         Log.i(TAG, "NFC tag (${text.length} characters)")
@@ -1921,9 +1964,11 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         return true
     }
 
-    private fun beep() {
+    private fun beep() = tone(ToneGenerator.TONE_PROP_BEEP, BEEP_MS)
+
+    private fun tone(type: Int, ms: Int) {
         val tone = this.tone ?: runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, BEEP_VOLUME) }.getOrNull()?.also { this.tone = it }
-        tone?.startTone(ToneGenerator.TONE_PROP_BEEP, BEEP_MS)
+        tone?.startTone(type, ms)
     }
 
     private fun onCameraError(error: Throwable) {
@@ -1990,6 +2035,10 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         const val DELETE_LOOKBACK = 1000
         const val BEEP_MS = 120
         const val BEEP_VOLUME = 80
+        const val NACK_MS = 400
+
+        /** Pause between two messages about scans that are not typed. */
+        const val REJECT_PAUSE_MS = 1_000L
         const val EXTRA_DATAWEDGE_LABEL_TYPE = "com.symbol.datawedge.label_type"
         const val EXTRA_AIM_ID = "aimId"
 

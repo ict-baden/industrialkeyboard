@@ -72,6 +72,10 @@ class CameraScanView(context: Context) : FrameLayout(context) {
     private var textMode = false
     private var ocrMode = OcrMode.PICK
     private var lines: List<Pair<String, RectF>> = emptyList()
+
+    /** What the line under the frame says when no notice is shown ([showNotice]). */
+    private var line = ""
+    private val endNotice = Runnable { hint.text = line }
     private val modeBarcode = modeButton()
     private val modeText = modeButton()
     private val modeSwitch = LinearLayout(context).apply {
@@ -165,13 +169,15 @@ class CameraScanView(context: Context) : FrameLayout(context) {
 
     private fun updateMode() {
         val localized = AppLanguage.localized(context)
-        hint.text = localized.getString(
-            when {
-                textMode && ocrMode == OcrMode.PATTERN -> R.string.camera_hint_text_pattern
-                textMode -> R.string.camera_hint_text_pick
-                aim == AimMode.CENTER -> R.string.camera_hint_center
-                else -> R.string.camera_hint
-            },
+        setStatus(
+            localized.getString(
+                when {
+                    textMode && ocrMode == OcrMode.PATTERN -> R.string.camera_hint_text_pattern
+                    textMode -> R.string.camera_hint_text_pick
+                    aim == AimMode.CENTER -> R.string.camera_hint_center
+                    else -> R.string.camera_hint
+                },
+            ),
         )
         listOf(modeBarcode to !textMode, modeText to textMode).forEach { (button, on) ->
             // Opaque: a tint on the half-transparent pill would only darken the accent.
@@ -202,8 +208,20 @@ class CameraScanView(context: Context) : FrameLayout(context) {
 
     /** Line under the frame, e.g. the count and the last code in continuous mode. */
     fun setStatus(text: String) {
+        line = text
+        removeCallbacks(endNotice)
         hint.text = text
     }
+
+    /** [text] in place of that line for a few seconds, e.g. a code that is not allowed. */
+    fun showNotice(text: String) {
+        removeCallbacks(endNotice)
+        hint.text = text
+        postDelayed(endNotice, NOTICE_MS)
+    }
+
+    /** The line under the frame as shown (for tests). */
+    internal val statusText: String get() = hint.text.toString()
 
     /** The aiming frame in view coordinates: 80 % of the width, at most 62 % of the height. */
     fun frame(w: Float = width.toFloat(), h: Float = height.toFloat()): RectF {
@@ -228,6 +246,10 @@ class CameraScanView(context: Context) : FrameLayout(context) {
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val NOTICE_MS = 3_000L
+    }
 
     /** Darkens everything outside the frame and draws its corners, a scan line or a crosshair. */
     private inner class Finder(context: Context) : View(context) {

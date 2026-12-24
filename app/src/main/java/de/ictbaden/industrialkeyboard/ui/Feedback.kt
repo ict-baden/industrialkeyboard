@@ -44,6 +44,12 @@ class Feedback(context: Context) {
         runCatching { vibrator.vibrate(VibrationEffect.createOneShot(SCAN_VIBRATION_MS, VibrationEffect.DEFAULT_AMPLITUDE)) }
     }
 
+    /** A scan was not typed: two long buzzes, not to be mistaken for the one of [scanned]. */
+    fun rejected() {
+        val vibrator = vibrator?.takeIf { it.hasVibrator() } ?: return
+        runCatching { vibrator.vibrate(VibrationEffect.createWaveform(REJECT_VIBRATION_MS, -1)) }
+    }
+
     private fun vibrate() {
         val vibrator = vibrator?.takeIf { it.hasVibrator() } ?: return
         if (settings.vibrationMs == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -68,5 +74,8 @@ class Feedback(context: Context) {
     private companion object {
         const val DEFAULT_VIBRATION_MS = 18
         const val SCAN_VIBRATION_MS = 60L
+
+        /** Pause, buzz, pause, buzz. */
+        val REJECT_VIBRATION_MS = longArrayOf(0, 150, 90, 150)
     }
 }

@@ -1386,6 +1386,9 @@ class SettingsActivity : AppCompatActivity() {
                             set { it.copy(gsReplacement = v) }
                         }
                     },
+                    ui.switchRow(R.drawable.ic_scan, getString(R.string.data_reject_feedback), getString(R.string.data_reject_feedback_summary), data.rejectFeedback) { on ->
+                        set { it.copy(rejectFeedback = on) }
+                    },
                     ui.row(R.drawable.ic_info, getString(R.string.data_replace), resources.getQuantityString(R.plurals.json_only_count, data.replace.size, data.replace.size), onClick = null),
                     ui.row(R.drawable.ic_info, getString(R.string.data_rules), resources.getQuantityString(R.plurals.json_only_count, data.rules.size, data.rules.size), onClick = null),
                 ),

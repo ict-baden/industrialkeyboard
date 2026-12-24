@@ -54,4 +54,16 @@ object ErrorCodes {
 
     /** Installed language pack cannot be loaded (damaged): delete it and load it again. */
     const val VOICE_MODEL_BROKEN = "IK-0219"
+
+    /** A scan was not typed (`scanner.data.rejectFeedback`): the rules of `scanner.data` or the length for the camera do not allow it. */
+    const val SCAN_NOT_ALLOWED = "IK-0220"
+
+    /** … the field is a password field. */
+    const val SCAN_PASSWORD_FIELD = "IK-0221"
+
+    /** … the field takes keys only (`TYPE_NULL`, terminal emulators). */
+    const val SCAN_NO_TEXT_FIELD = "IK-0222"
+
+    /** … the barcode is longer than 8,192 characters. */
+    const val SCAN_TOO_LONG = "IK-0223"
 }

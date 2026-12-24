@@ -138,6 +138,12 @@ data class DataSettings(
     val rules: List<ScanRule> = emptyList(),
     /** With rules and none matching: type the code anyway (`SEND`) or ignore it (`DROP`). */
     val unmatched: RuleAction = RuleAction.SEND,
+    /**
+     * Tell the user when a scan is not typed (rules, password field …). Off by default, also for new
+     * configurations: rules that drop the other codes of a label do so on every scan, and until 2.3
+     * they did it silently.
+     */
+    val rejectFeedback: Boolean = false,
 )
 
 /** How a recognised text line is taken (`scanner.ocr.mode`). */

@@ -17,6 +17,16 @@ class ScanSettingsJsonTest {
         }
     }
 
+    @Test
+    fun `configurations that drop codes silently go on doing so`() {
+        val rules = """"scanner":{"data":{"rules":[{"symbologies":["ean13"]}],"unmatched":"drop"}}"""
+        for (json in listOf("{$rules}", """{"configVersion":3,$rules}""")) {
+            assertEquals(false, ConfigJson.parse(json).scanner.data.rejectFeedback)
+            assertEquals("stored by 2.3", false, ConfigJson.parseStored(json).scanner.data.rejectFeedback)
+        }
+        assertEquals(true, ConfigJson.parse("""{"scanner":{"data":{"rejectFeedback":true}}}""").scanner.data.rejectFeedback)
+    }
+
     private val full = KeyboardConfig(
         scanner = ScannerSettings(
             camera = CameraSettings(
@@ -51,6 +61,7 @@ class ScanSettingsJsonTest {
                     ScanRule(minLength = 5, maxLength = 5, pattern = "\\d+", case = TextCase.LOWER, removeSpaces = false, replace = emptyList(), prefix = "Z"),
                 ),
                 unmatched = RuleAction.DROP,
+                rejectFeedback = true,
             ),
             ocr = OcrSettings(
                 enabled = false,

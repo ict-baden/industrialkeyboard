@@ -127,6 +127,16 @@ class ProvisioningTest {
     }
 
     @Test
+    fun `managed feedback for rejected scans`() {
+        restrict("scan_reject_feedback" to true)
+        Provisioning.applyAll(context)
+        assertTrue(ConfigStore.get(context).config.scanner.data.rejectFeedback)
+        restrict("scan_reject_feedback" to false)
+        Provisioning.applyAll(context)
+        assertFalse(ConfigStore.get(context).config.scanner.data.rejectFeedback)
+    }
+
+    @Test
     fun `managed scan options`() {
         restrict("scan_prefix" to "{TAB}", "scan_suffix" to "{ENTER}{ENTER}", "camera_aim" to "center", "camera_symbologies" to "ean13, QR")
         Provisioning.applyAll(context)

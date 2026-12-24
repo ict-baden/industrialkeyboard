@@ -116,6 +116,7 @@ The app ships a schema that every EMM with Android Enterprise support shows:
 | `emoji_key` | Bool | Emoji key next to the space bar (default on) |
 | `scan_prefix` | String | Macro typed before every barcode ([`scanner.data.prefix`](configuration.md#scannerdata--scan-data-formatting)); empty = unchanged |
 | `scan_suffix` | String | Macro typed after every barcode instead of Enter/Tab (`scanner.data.suffix`); empty = unchanged |
+| `scan_reject_feedback` | Bool | Message, tone and vibration when a scan is not typed ([`scanner.data.rejectFeedback`](configuration.md#feedback-for-rejected-scans), default off) |
 | `camera_aim` | Choice | Camera aiming: frame, crosshair (pick list), anywhere |
 | `camera_continuous` | Bool | Camera stays open and types every new code (default off) |
 | `camera_symbologies` | String | Barcode types for the camera, comma-separated, e.g. `ean13,code128,qr`; empty = unchanged |

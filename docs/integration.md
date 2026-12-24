@@ -85,7 +85,9 @@ The number appears in the focused field, followed by Enter.
 >   refused. If scans stop arriving after you set it, your scanner app does not identify itself.
 >
 > Broadcasts refused by the keyboard's own checks are logged with the reason
-> (`adb logcat -s KeyboardService`). Broadcasts from apps without the required `permission` are
+> (`adb logcat -s KeyboardService`), and the user is told with
+> [`scanner.data.rejectFeedback`](configuration.md#feedback-for-rejected-scans), except for senders that are
+> not allowed. Broadcasts from apps without the required `permission` are
 > dropped by Android and never reach the keyboard, without a log line.
 
 ## Intent API

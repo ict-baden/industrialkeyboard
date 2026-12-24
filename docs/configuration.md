@@ -124,7 +124,8 @@ phone, date) > the app profile's `page` > [`tabs.preferred`](#tabs).
       "gs1": "hri",
       "gsReplacement": null,
       "rules": [],
-      "unmatched": "send"
+      "unmatched": "send",
+      "rejectFeedback": false
     },
     "ocr": {
       "enabled": true,
@@ -650,6 +651,7 @@ types itself (keystroke output) never pass through the keyboard – format those
 | `gsReplacement` | [macro](#macros) or `null` | `null` | Typed in place of the GS separator in every code, e.g. `{TAB}`, `"|"` or `""` (remove); `null` = type the GS character itself |
 | `rules` | list of rules | `[]` | Different formatting per barcode type or content, see below |
 | `unmatched` | `send`, `drop` | `send` | With rules: what happens to a code that no rule matches – type it with the settings above, or ignore it |
+| `rejectFeedback` | `true` / `false` | `false` | Tell the user when a scan is not typed, see [below](#feedback-for-rejected-scans). MDM key `scan_reject_feedback` |
 
 The steps run in this order: trimming, cutting, removing spaces, replacements,
 case, then prefix and suffix around the text; the GS replacement is typed while the text is typed.
@@ -664,7 +666,7 @@ for that code. A rule matches when all its conditions hold:
 | `minLength`, `maxLength` | Length of the (trimmed) text, `0` = no limit |
 | `startsWith` | Text the code starts with |
 | `pattern` | Java regular expression that has to match the whole (trimmed) text |
-| `action` | `send` (default) or `drop` – a dropped camera code is ignored and the camera keeps looking |
+| `action` | `send` (default) or `drop` – a dropped camera code is ignored and the camera keeps looking (with a message if `rejectFeedback` is on) |
 | `prefix`, `suffix`, `case`, `stripLeading`, `stripTrailing`, `removeSpaces`, `replace` | Same as above, for the codes of this rule |
 
 The type of a broadcast is taken from DataWedge's `com.symbol.datawedge.label_type` or an AIM
@@ -685,12 +687,36 @@ identifier in `aimId` (Honeywell); the camera always knows it.
 "data": { "rules": [ { "symbologies": ["ean13"] } ], "unmatched": "drop" }
 ```
 
+To tell the user about other codes, leave out `camera.symbologies` and add `"rejectFeedback": true`.
+
 **Example: GS1 fields separated by Tab.** Read GS1 codes raw and press Tab in place of every GS
 separator, so for example the GTIN (`01…`) and the batch (`10…`) land in two form fields:
 
 ```json
 "data": { "gs1": "raw", "gsReplacement": "{TAB}", "suffix": "{ENTER}" }
 ```
+
+#### Feedback for rejected scans
+
+A scanner beeps as soon as it has read a code, also when the keyboard then drops it – the user hears a
+success and sees an empty field. With `"rejectFeedback": true` the keyboard shows a message with an
+[error code](error-codes.md), gives a low tone and vibrates twice:
+
+| Scan | Message | Tone and vibration |
+|---|---|---|
+| Broadcast (`scanner.input`) dropped by a rule or `unmatched` | `IK-0220` with the barcode type, if known | `feedback.sound`, `feedback.vibrate` |
+| Broadcast into a password field, a field that takes keys only (`TYPE_NULL`), or longer than 8,192 characters | `IK-0221`, `IK-0222`, `IK-0223` | `feedback.sound`, `feedback.vibrate` |
+| Camera held for a moment on a code that a rule, `unmatched`, `minLength` or `maxLength` drops, with no allowed code in the frame | `IK-0220` under the picture; the camera keeps looking | `scanner.camera.beep`, `vibrate` |
+| NFC tag dropped by a rule | `IK-0220` | `scanner.nfc.beep`, `vibrate` |
+
+At most one message per second; the camera reports the same code again only after it was out of the
+picture for 3 seconds. The content of the code is never shown or logged. No message when `input.enabled` is off, the
+keyboard is hidden or the sender is not in `input.allowedPackages`. Barcode types that are not in
+`scanner.camera.symbologies` are not read at all, so the camera cannot report them – leave the list empty and
+use rules if it should.
+
+It is off by default, also with `configVersion: 3`: where rules drop the other codes of a label, every
+scan would otherwise be followed by such a message.
 
 ### `scanner.ocr` – text recognition (OCR)
 

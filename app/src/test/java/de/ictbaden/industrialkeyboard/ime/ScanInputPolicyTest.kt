@@ -2,6 +2,8 @@ package de.ictbaden.industrialkeyboard.ime
 
 import android.text.InputType
 import de.ictbaden.industrialkeyboard.config.ScanInputSettings
+import de.ictbaden.industrialkeyboard.scanner.ScanRejection
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -44,6 +46,26 @@ class ScanInputPolicyTest {
         assertNotNull(refusal(inputType = text or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD))
         assertNotNull(refusal(inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD))
         assertNotNull(refusal(inputType = InputType.TYPE_NULL))
+    }
+
+    @Test
+    fun `the user hears of scans the field refuses, not of what other apps send`() {
+        val password = text or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        assertEquals(ScanRejection.PASSWORD_FIELD, refusal(inputType = password)?.rejection)
+        assertEquals(ScanRejection.NO_TEXT_FIELD, refusal(inputType = InputType.TYPE_NULL)?.rejection)
+        assertEquals(ScanRejection.TOO_LONG, refusal(data = "1".repeat(ScanInputPolicy.MAX_LENGTH + 1))?.rejection)
+        val listed = on.copy(allowedPackages = listOf("com.symbol.datawedge"))
+        val silent = listOf(
+            refusal(settings = ScanInputSettings(), inputType = password),
+            refusal(shown = false, inputType = password),
+            refusal(settings = listed, sender = "com.example.evil", inputType = password),
+            refusal(settings = listed, sender = "com.symbol.datawedge", inputType = password, sdk = 33),
+            refusal(inputType = password, data = null),
+        )
+        silent.forEach {
+            assertNotNull(it)
+            assertNull(it!!.log, it.rejection)
+        }
     }
 
     @Test

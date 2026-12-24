@@ -76,6 +76,12 @@
         android:restrictionType="string"
         android:title="@string/mc_scan_suffix_title" />
     <restriction
+        android:defaultValue="false"
+        android:description="@string/mc_scan_reject_feedback_description"
+        android:key="scan_reject_feedback"
+        android:restrictionType="bool"
+        android:title="@string/mc_scan_reject_feedback_title" />
+    <restriction
         android:defaultValue="frame"
         android:description="@string/mc_camera_aim_description"
         android:entries="@array/mc_camera_aim_entries"

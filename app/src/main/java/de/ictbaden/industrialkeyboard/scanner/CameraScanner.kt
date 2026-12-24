@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.util.Size
 import androidx.annotation.OptIn
+import androidx.annotation.VisibleForTesting
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
@@ -86,6 +87,9 @@ class CameraScanner(
     @Volatile
     var accept: (String, Symbology?) -> Boolean = { _, _ -> true }
 
+    /** A code that is not allowed (its length, [accept]) is held under the aim, see [RejectedCodes]; main thread. */
+    var onRejected: ((Symbology?) -> Unit)? = null
+
     /** Preview and aiming frame on the screen, updated by the view after each layout. */
     @Volatile
     var screen: AimGeometry.Screen? = null
@@ -113,6 +117,7 @@ class CameraScanner(
     private var delivered = false
 
     // Analyzer thread only.
+    private var rejected = RejectedCodes()
     private var candidate: String? = null
     private var candidateCount = 0
     private var lastText: String? = null
@@ -134,6 +139,7 @@ class CameraScanner(
         candidate = null
         candidateCount = 0
         lastText = null
+        rejected = RejectedCodes()
         registry.currentState = Lifecycle.State.RESUMED
         val analyzer = executor ?: Executors.newSingleThreadExecutor().also { executor = it }
         val options = BarcodeReader.Options(
@@ -188,26 +194,37 @@ class CameraScanner(
             .getOrNull()
             ?.filter { !it.text.isNullOrEmpty() && it.error == null }
             .orEmpty()
-        val settings = active
-        val usable = results.mapNotNull { r ->
-            val text = r.text.orEmpty()
-            val type = Symbologies.fromZxing(r.format.name)
-            when {
-                settings.minLength > 0 && text.length < settings.minLength -> null
-                settings.maxLength > 0 && text.length > settings.maxLength -> null
-                !accept(text, type) -> null
-                else -> AimGeometry.Found(Hit(text, type, r.format.name), r.position.let { listOf(it.topLeft, it.topRight, it.bottomRight, it.bottomLeft) }.map(::point))
-            }
+        val found = results.map { r ->
+            val corners = r.position.let { listOf(it.topLeft, it.topRight, it.bottomRight, it.bottomLeft) }.map(::point)
+            AimGeometry.Found(Hit(r.text.orEmpty(), Symbologies.fromZxing(r.format.name), r.format.name), corners)
         }
         val turned = image.imageInfo.rotationDegrees % 180 != 0
         val width = (if (turned) image.cropRect.height() else image.cropRect.width()).toFloat()
         val height = (if (turned) image.cropRect.width() else image.cropRect.height()).toFloat()
+        found(found, width, height)
+    }
+
+    private fun allowed(hit: Hit): Boolean {
+        val settings = active
+        return !(settings.minLength > 0 && hit.text.length < settings.minLength) &&
+            !(settings.maxLength > 0 && hit.text.length > settings.maxLength) &&
+            accept(hit.text, hit.symbology)
+    }
+
+    /** The codes [found] in one frame of [width]×[height]. */
+    @VisibleForTesting
+    internal fun found(found: List<AimGeometry.Found<Hit>>, width: Float, height: Float) {
+        val settings = active
+        val (usable, others) = found.partition { allowed(it.item) }
         val hit = AimGeometry.pick(usable, width, height, screen, settings.aim)
         if (hit == null) {
             candidate = null
             candidateCount = 0
+            val refused = AimGeometry.pick(others, width, height, screen, settings.aim) ?: return
+            if (rejected.offer(refused.text, SystemClock.elapsedRealtime())) main.post { if (isOpen) onRejected?.invoke(refused.symbology) }
             return
         }
+        rejected.reset()
         // Several frames in a row with the same text against misreads of damaged codes.
         candidateCount = if (hit.text == candidate) candidateCount + 1 else 1
         candidate = hit.text

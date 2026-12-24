@@ -208,6 +208,7 @@ object ConfigJson {
                     }
                 })
                 put("unmatched", d.unmatched.key)
+                put("rejectFeedback", d.rejectFeedback)
             })
             put("ocr", JSONObject().apply {
                 val o = s.ocr
@@ -727,6 +728,7 @@ object ConfigJson {
             },
             rules = rules,
             unmatched = enumValue(json, "unmatched", where, d.unmatched),
+            rejectFeedback = json.optBoolean("rejectFeedback", d.rejectFeedback),
         )
     }
 

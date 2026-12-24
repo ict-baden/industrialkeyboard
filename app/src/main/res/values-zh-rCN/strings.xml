@@ -207,6 +207,13 @@
     <string name="value_removed">删除</string>
     <string name="data_replace">替换</string>
     <string name="data_rules">规则</string>
+    <string name="data_reject_feedback">提示被拒绝的扫描</string>
+    <string name="data_reject_feedback_summary">扫描的条码未输入时显示提示并发出声音和振动</string>
+    <string name="scan_rejected">不允许此扫描</string>
+    <string name="scan_rejected_type">不允许此扫描：%1$s</string>
+    <string name="scan_rejected_password">不能扫描到密码字段</string>
+    <string name="scan_rejected_no_text">此字段不接受扫描文本</string>
+    <string name="scan_rejected_long">条码过长</string>
     <string name="number_range">%1$d–%2$d</string>
     <string name="text_hint">文本</string>
     <string name="export_barcode">导出为条码</string>
@@ -342,6 +349,8 @@
     <string name="mc_scan_prefix_description">在每个条码前输入。文本和 {TAB} 等标记；留空 = 保留当前设置。</string>
     <string name="mc_scan_suffix_title">扫描后缀</string>
     <string name="mc_scan_suffix_description">在每个条码后输入，代替回车/Tab，例如 {TAB} 或 {ENTER}；留空 = 保留当前设置。</string>
+    <string name="mc_scan_reject_feedback_title">提示被拒绝的扫描</string>
+    <string name="mc_scan_reject_feedback_description">扫描内容因 config_json 中的规则、位于密码字段或过长而未输入时，显示提示并发出声音和振动（默认关闭）。</string>
     <string name="mc_camera_aim_title">相机：瞄准</string>
     <string name="mc_camera_aim_description">相机画面中哪些条码有效。</string>
     <string name="mc_camera_continuous_title">相机：连续扫描</string>

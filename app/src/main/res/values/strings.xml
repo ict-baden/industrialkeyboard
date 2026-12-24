@@ -219,6 +219,13 @@
     <string name="value_removed">Removed</string>
     <string name="data_replace">Replacements</string>
     <string name="data_rules">Rules</string>
+    <string name="data_reject_feedback">Report rejected scans</string>
+    <string name="data_reject_feedback_summary">Message, tone and vibration when a scanned code is not typed</string>
+    <string name="scan_rejected">Scan not allowed</string>
+    <string name="scan_rejected_type">Scan not allowed: %1$s</string>
+    <string name="scan_rejected_password">No scans into password fields</string>
+    <string name="scan_rejected_no_text">This field takes no scanned text</string>
+    <string name="scan_rejected_long">The barcode is too long</string>
     <string name="number_range">%1$d–%2$d</string>
     <string name="text_hint">Text</string>
     <string name="export_barcode">Export as barcode</string>
@@ -363,6 +370,8 @@
     <string name="mc_scan_prefix_description">Typed before every barcode. Text and tokens such as {TAB}; empty = keep the current setting.</string>
     <string name="mc_scan_suffix_title">Scan suffix</string>
     <string name="mc_scan_suffix_description">Typed after every barcode instead of Enter/Tab, e.g. {TAB} or {ENTER}; empty = keep the current setting.</string>
+    <string name="mc_scan_reject_feedback_title">Report rejected scans</string>
+    <string name="mc_scan_reject_feedback_description">Message, tone and vibration when a scan is not typed because of the rules in config_json, in a password field or because it is too long (default off).</string>
     <string name="mc_camera_aim_title">Camera aiming</string>
     <string name="mc_camera_aim_description">Which codes in the camera picture count.</string>
     <string name="mc_camera_continuous_title">Camera continuous scanning</string>

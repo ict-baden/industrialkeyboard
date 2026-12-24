@@ -177,6 +177,7 @@ object Provisioning {
                 data = config.scanner.data.copy(
                     prefix = values.getString("scan_prefix")?.takeIf { it.isNotEmpty() }?.also { checkMacro(it, "scan_prefix") } ?: config.scanner.data.prefix,
                     suffix = values.getString("scan_suffix")?.takeIf { it.isNotEmpty() }?.also { checkMacro(it, "scan_suffix") } ?: config.scanner.data.suffix,
+                    rejectFeedback = bool("scan_reject_feedback", config.scanner.data.rejectFeedback),
                 ),
                 ocr = ocrFromRestrictions(values, config.scanner.ocr),
                 nfc = config.scanner.nfc.copy(

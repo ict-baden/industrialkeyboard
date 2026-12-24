@@ -35,6 +35,8 @@ key are hidden.
   reads Latin script only, needs good light and sharp print and is slower than barcodes (several
   pictures per second, not dozens). NFC in the keyboard goes through a small invisible screen:
   if another app on the device also handles tags, Android may ask which one to use.
+- **Feedback for rejected scans** (`scanner.data.rejectFeedback`): checked by automated tests; volume and
+  length of the tone and the vibration have not yet been tried on a Zebra or Honeywell device.
 - **Translations:** Spanish, French and Chinese (simplified) are machine translations and have
   not yet been proofread by native speakers. They are marked as such in the language picker.
 - **Screen readers:** the TalkBack support ([Accessibility](accessibility.md)) is checked by
