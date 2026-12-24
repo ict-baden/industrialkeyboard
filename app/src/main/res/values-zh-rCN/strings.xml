@@ -428,7 +428,7 @@
     <string name="mc_suggestions_title">单词建议</string>
     <string name="mc_suggestions_description">按键上方的建议来自内置词典（不学习）。</string>
     <string name="mc_autocorrect_title">自动更正</string>
-    <string name="mc_autocorrect_description">空格键将明显的拼写错误替换为最佳建议。</string>
+    <string name="mc_autocorrect_description">空格键将明显的拼写错误替换为最佳建议。未设置 = 保留当前设置（新安装时为开启）。</string>
     <string name="mc_emoji_key_title">表情键</string>
     <string name="mc_emoji_key_description">在普通文本框中空格键旁的表情键。</string>
     <string name="sample_note">备注</string>
@@ -447,7 +447,7 @@
     <string name="mc_voice_title">语音输入</string>
     <string name="mc_voice_description">麦克风按钮：在键盘中听写。auto = 设备的语音识别（尽量在设备上，否则使用语音服务，可能联网），没有语音识别的设备使用免费离线模型；offline = 仅在设备上（没有设备端识别时使用免费模型）；free = 始终使用免费离线模型，不向 Google 发送任何内容；off = 关闭。</string>
     <string name="mc_symbol_hints_title">长按输入符号</string>
-    <string name="mc_symbol_hints_description">字母键上长按即可输入的符号。</string>
+    <string name="mc_symbol_hints_description">字母键上长按即可输入的符号。未设置 = 保留当前设置（新安装时为关闭）。</string>
     <string name="mc_key_borders_title">按键边框</string>
     <string name="mc_key_borders_description">字母键显示为方块。</string>
     <string name="mc_delete_gesture_title">滑动删除</string>

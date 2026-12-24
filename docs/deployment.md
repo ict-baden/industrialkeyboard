@@ -112,8 +112,12 @@ The app ships a schema that every EMM with Android Enterprise support shows:
 | `quick_toggles` | String | [Quick toggles](configuration.md#quicktoggles--quick-toggles-on-the-device) users may change: comma-separated `glove`, `contrast`, `scanner`, `sound`; `none` = none; empty = unchanged (default of the configuration: glove, contrast, sound). Unknown names are reported as provisioning error |
 | `top_bar` | Choice | Above the keys: toolbar like Gboard or tabs. Default `unchanged`: the current setting stays, so a configuration stored by 2.1 keeps the tabs even when the EMM sends every key with its default |
 | `one_handed` | Choice | One-handed mode: off, left, right |
-| `autocorrect` | Bool | Autocorrection on space (default off) |
+| `autocorrect` | Bool | Autocorrection on space (default off; without the key a new installation has it on, see [below](#two-defaults-that-differ-from-the-app)) |
 | `emoji_key` | Bool | Emoji key next to the space bar (default on) |
+| `symbols_key` | Bool | `?123` key at the left of the bottom row of the letters, also with the tab bar (default on) |
+| `symbol_hints` | Bool | Small symbols on the second and third letter row, typed with a long press ([`appearance.symbolHints`](configuration.md#appearance), default on; without the key a new installation has them off, see [below](#two-defaults-that-differ-from-the-app)) |
+| `key_borders` | Bool | Letter keys drawn as tiles; off = only the letters, like Gboard without key borders (default on) |
+| `delete_gesture` | Bool | Swipe left from Backspace deletes whole words (default on) |
 | `scan_prefix` | String | Macro typed before every barcode ([`scanner.data.prefix`](configuration.md#scannerdata--scan-data-formatting)); empty = unchanged |
 | `scan_suffix` | String | Macro typed after every barcode instead of Enter/Tab (`scanner.data.suffix`); empty = unchanged |
 | `scan_reject_feedback` | Bool | Message, tone and vibration when a scan is not typed ([`scanner.data.rejectFeedback`](configuration.md#feedback-for-rejected-scans), default off) |
@@ -141,6 +145,20 @@ schema default sets those defaults like explicit values – see
 Changes made on the device stay until the EMM sends a changed configuration. Errors (such as
 invalid JSON) appear in the keyboard settings under **Configuration → Last provisioning
 error**.
+
+### Two defaults that differ from the app
+
+The default is what the EMM console shows for an option nobody has touched. A key the EMM does not send
+changes nothing on the device. Two defaults are not what a new installation does by itself:
+
+| Key | Default in the schema | New installation without the key |
+|---|---|---|
+| `autocorrect` | off | on |
+| `symbol_hints` | on | off |
+
+So an EMM that sends every key switches autocorrection off and shows the symbols; one that sends only
+what you have set leaves both as they are. Set the two keys yourself if it matters. The defaults stay as
+they are on purpose: a different one could switch autocorrection on, on devices that work without it today.
 
 ## SOTI MobiControl
 

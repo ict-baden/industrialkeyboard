@@ -141,6 +141,8 @@
         android:key="suggestions"
         android:restrictionType="bool"
         android:title="@string/mc_suggestions_title" />
+    <!-- Off, unlike the app (KeyboardConfig): EMMs that send every key with its default would otherwise
+         switch autocorrection on, on devices that work without it. symbol_hints differs for the same reason. -->
     <restriction
         android:defaultValue="false"
         android:description="@string/mc_autocorrect_description"

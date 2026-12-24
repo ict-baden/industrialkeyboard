@@ -48,6 +48,8 @@ Alle wichtigen Änderungen an Industrial Keyboard. Format nach [Keep a Changelog
 - **Barcode-Erkennung der Kamera aktualisiert:** zxing-cpp 3.2.2 statt 3.1.1 behebt mehrere Speicherfehler beim Lesen, darunter einen Zugriff außerhalb des Puffers bei präparierten MaxiCodes ([Release-Notes](https://github.com/zxing-cpp/zxing-cpp/releases)). CameraX bleibt bei 1.5.2.
 
 ### Doku
+- **MDM-Optionen vollständig beschrieben:** In der [Liste](docs/deployment.md#managed-configuration-all-emms) fehlten `symbols_key`, `symbol_hints`, `key_borders` und `delete_gesture`. Bei `autocorrect` und `symbol_hints` ist die Vorgabe im EMM eine andere als in der App: Ein EMM, das jede Option mit ihrer Vorgabe sendet, schaltet die Autokorrektur aus und zeigt die Symbole auf den Buchstabentasten. Das bleibt so, damit sich auf Geräten im Einsatz nichts ändert; es steht jetzt in der [Doku](docs/deployment.md#two-defaults-that-differ-from-the-app) und in den Beschreibungen, die das EMM anzeigt.
+- **Das vollständige Beispiel in der [Konfigurationsreferenz](docs/configuration.md#complete-example-with-all-defaults)** enthält jetzt wirklich jede Option mit ihrer Vorgabe; es fehlten unter anderem `emojiKey`, `symbolHints`, `topBar`, `suggestions` und `autocorrect`.
 - Firmierung „ICT Baden“ bzw. „ICT Baden GmbH“ (`LICENSE`, README, Doku, Store-Texte, Info-Bereich der App); `SECURITY.md` nennt security@ict-baden.de und die Sicherheitsupdates für die vorherige Hauptversion, `SUPPORT.md` den Kontakt support@ict-baden.de; `CONTRIBUTING.md` nennt Google ML Kit als nicht quelloffene Ausnahme; Store-Texte: 33 statt 40 Tastatursprachen; englische Texte der App einheitlich britisch („colour“).
 
 ## [2.3.0] – 2026-11-24

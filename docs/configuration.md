@@ -50,16 +50,24 @@ phone, date) > the app profile's `page` > [`tabs.preferred`](#tabs).
   "language": "auto",
   "appearance": {
     "theme": "system",
+    "dynamicColor": true,
+    "emojiKey": true,
+    "oneHanded": "off",
+    "keyBorders": true,
     "keyHeight": 100,
     "width": 100,
     "numberRow": false,
     "functionRow": false,
     "keyHints": true,
+    "symbolHints": false,
     "modifierRow": false,
     "functionModifiers": false
   },
   "layout": {
     "alphabet": "auto",
+    "topBar": "toolbar",
+    "symbolsKey": true,
+    "umlautKeys": false,
     "navigation": "tabs",
     "numericOrder": "phone"
   },
@@ -81,7 +89,18 @@ phone, date) > the app profile's `page` > [`tabs.preferred`](#tabs).
   "typing": {
     "autoCapitalize": true,
     "doubleSpacePeriod": true,
-    "longPressDelay": 300
+    "longPressDelay": 300,
+    "suggestions": true,
+    "autocorrect": true,
+    "voice": "auto",
+    "voiceModelDownload": true,
+    "nextWord": true,
+    "clipboardHistory": false,
+    "deleteGesture": true,
+    "textEditing": true,
+    "personalDictionary": true,
+    "systemDictionary": true,
+    "autofillSuggestions": true
   },
   "feedback": {
     "keyPopup": true,
@@ -160,12 +179,14 @@ phone, date) > the app profile's `page` > [`tabs.preferred`](#tabs).
     "liftToType": false,
     "speakPasswordKeys": "headset",
     "followFontSize": false
-  },
-  "appProfiles": []
+  }
 }
 ```
 
-`appProfiles` is left out of an export while it is empty.
+This is what **Export to file** writes on a new installation. Options without a value are left out there
+until they are set: `appearance.accentColor`, `typing.voiceModelUrl`, `feedback.soundVolume` and
+`vibrationMs`, `scanner.intentAction` and `intentPackage`, `scanner.input.permission` and
+`allowedPackages`, `customLayouts`, `appProfiles` and the admin password.
 
 `version` is `1`. A configuration with a higher version is rejected, so an old app never
 misreads a newer file.
@@ -236,8 +257,9 @@ when the camera scans, `appearance.modifierRow`, `functionModifiers`, `symbolHin
   letters, rounded keys and the new symbol pages.
 - Single options of the managed configuration change the stored configuration with what the EMM
   sends. Some EMMs send **every** key with its schema default (for example `suggestions` on); such
-  a key then counts like an explicit value. Only `top_bar` has the default `unchanged`. Leave the
-  single options unset, or use `config_json`.
+  a key then counts like an explicit value. Only `top_bar` has the default `unchanged`. Two schema
+  defaults [differ from today's defaults](deployment.md#two-defaults-that-differ-from-the-app):
+  `autocorrect` is off, `symbol_hints` is on. Leave the single options unset, or use `config_json`.
 
 **Migration for administrators:**
 

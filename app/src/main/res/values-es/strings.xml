@@ -430,7 +430,7 @@
     <string name="mc_suggestions_title">Sugerencias de palabras</string>
     <string name="mc_suggestions_description">Sugerencias sobre las teclas de un diccionario integrado (sin aprendizaje).</string>
     <string name="mc_autocorrect_title">Autocorrección</string>
-    <string name="mc_autocorrect_description">El espacio sustituye un error evidente por la mejor sugerencia.</string>
+    <string name="mc_autocorrect_description">El espacio sustituye un error evidente por la mejor sugerencia. Sin definir = se mantiene el ajuste actual (activado en una instalación nueva).</string>
     <string name="mc_emoji_key_title">Tecla de emoji</string>
     <string name="mc_emoji_key_description">Tecla de emoji junto a la barra espaciadora en campos de texto normales.</string>
     <string name="sample_note">Nota</string>
@@ -449,7 +449,7 @@
     <string name="mc_voice_title">Dictado</string>
     <string name="mc_voice_description">Botón de micrófono: dictado en el teclado. auto = reconocimiento de voz del dispositivo (en el dispositivo si es posible, si no el servicio de voz, puede ser en línea), en dispositivos sin él el modelo libre sin conexión; offline = solo en el dispositivo (sin reconocimiento en el dispositivo, el modelo libre); free = siempre el modelo libre sin conexión, nada a Google; off = desactivado.</string>
     <string name="mc_symbol_hints_title">Símbolos con pulsación larga</string>
-    <string name="mc_symbol_hints_description">Símbolos en las teclas de letras que escribe una pulsación larga.</string>
+    <string name="mc_symbol_hints_description">Símbolos en las teclas de letras que escribe una pulsación larga. Sin definir = se mantiene el ajuste actual (desactivado en una instalación nueva).</string>
     <string name="mc_key_borders_title">Bordes de teclas</string>
     <string name="mc_key_borders_description">Teclas de letras como mosaicos.</string>
     <string name="mc_delete_gesture_title">Deslizar para borrar</string>

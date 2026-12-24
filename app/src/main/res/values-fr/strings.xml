@@ -430,7 +430,7 @@
     <string name="mc_suggestions_title">Suggestions de mots</string>
     <string name="mc_suggestions_description">Suggestions au-dessus des touches issues d’un dictionnaire intégré (sans apprentissage).</string>
     <string name="mc_autocorrect_title">Correction automatique</string>
-    <string name="mc_autocorrect_description">Espace remplace une faute évidente par la meilleure suggestion.</string>
+    <string name="mc_autocorrect_description">Espace remplace une faute évidente par la meilleure suggestion. Non défini = le réglage actuel reste (activé sur une nouvelle installation).</string>
     <string name="mc_emoji_key_title">Touche emoji</string>
     <string name="mc_emoji_key_description">Touche emoji à côté de la barre d’espace dans les champs de texte normaux.</string>
     <string name="sample_note">Note</string>
@@ -449,7 +449,7 @@
     <string name="mc_voice_title">Dictée</string>
     <string name="mc_voice_description">Bouton micro : dictée dans le clavier. auto = reconnaissance vocale de l’appareil (sur l’appareil si possible, sinon le service vocal, éventuellement en ligne), sur les appareils sans reconnaissance le modèle libre hors ligne ; offline = uniquement sur l’appareil (sans reconnaissance sur l’appareil, le modèle libre) ; free = toujours le modèle libre hors ligne, rien vers Google ; off = désactivé.</string>
     <string name="mc_symbol_hints_title">Symboles par appui long</string>
-    <string name="mc_symbol_hints_description">Symboles sur les touches de lettres qu’un appui long tape.</string>
+    <string name="mc_symbol_hints_description">Symboles sur les touches de lettres qu’un appui long tape. Non défini = le réglage actuel reste (désactivé sur une nouvelle installation).</string>
     <string name="mc_key_borders_title">Bordures des touches</string>
     <string name="mc_key_borders_description">Touches de lettres en tuiles.</string>
     <string name="mc_delete_gesture_title">Balayer pour supprimer</string>
