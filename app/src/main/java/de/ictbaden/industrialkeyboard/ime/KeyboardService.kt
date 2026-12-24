@@ -553,8 +553,11 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
 
     private fun voiceBackspace() {
         val ic = currentInputConnection ?: return
+        // Words of the running utterance are in the field: its result would enter them once more.
+        val speaking = voiceBefore != null
         ic.finishComposingText()
         voiceBefore = null
+        if (speaking) dictation.discardUtterance()
         sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
     }
 

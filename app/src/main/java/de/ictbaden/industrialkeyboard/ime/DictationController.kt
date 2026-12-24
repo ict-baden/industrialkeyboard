@@ -22,9 +22,13 @@ import java.util.Locale
  * Dictation inside the keyboard with Android's [SpeechRecognizer] (issue #23) or the free offline
  * model ([OfflineSpeechEngine], issue #24) where the device has none. Keeps listening
  * utterance by utterance while [isActive], like Gboard, until [stop] or [Dictation.SILENCE_TIMEOUT_MS]
- * without speech. All calls on the main thread.
+ * without speech. All calls on the main thread. [newFreeEngine] makes the engine of the free model.
  */
-class DictationController(private val context: Context, private val listener: Listener) {
+class DictationController(
+    private val context: Context,
+    private val listener: Listener,
+    private val newFreeEngine: () -> OfflineSpeechEngine = ::VoskEngine,
+) {
 
     interface Listener {
         fun onDictationState(state: State)
@@ -73,7 +77,30 @@ class DictationController(private val context: Context, private val listener: Li
     var isActive = false
         private set
 
+    /** [pause] waits for the result of the last utterance: PAUSED once its words are typed, so they are not entered twice. */
+    private var pausing = false
+
+    /** A round of [recognizer] is running: started, and neither result nor error so far. */
+    private var listening = false
+
+    /**
+     * The round was cancelled ([discardUtterance], [resultTimeout]). What still arrives of it is dropped
+     * until the recognizer is ready for the next one; its callbacks do not say which round they belong to.
+     */
+    private var discarding = false
+
     private val silenceTimeout = Runnable { pause() }
+
+    /** Some recognizers never answer after stopListening(): the words heard so far stay, and the pause begins. */
+    private val resultTimeout = Runnable {
+        cancelRound()
+        pausing = false
+        listener.onDictationState(State.PAUSED)
+        // Continued meanwhile.
+        if (isActive) listen()
+    }
+
+    private val busyRetry = Runnable { if (isActive) listen() }
 
     /**
      * Which engine this device offers for [mode] and the keyboard [locale] (the smart switch,
@@ -97,7 +124,16 @@ class DictationController(private val context: Context, private val listener: Li
             startFree(locale)
             return
         }
+        if (pausing && listening && this.engine == engine) {
+            // Continued before the last result is there: it is still typed, the next round follows it.
+            pausing = false
+            this.locale = locale
+            isActive = true
+            restartSilenceTimeout()
+            return
+        }
         pausing = false
+        discarding = false
         free?.stop()
         if (recognizer == null || this.engine != engine) {
             release()
@@ -110,8 +146,7 @@ class DictationController(private val context: Context, private val listener: Li
         this.engine = engine
         this.locale = locale
         isActive = true
-        main.removeCallbacks(silenceTimeout)
-        main.postDelayed(silenceTimeout, Dictation.SILENCE_TIMEOUT_MS)
+        restartSilenceTimeout()
         listen()
     }
 
@@ -119,22 +154,61 @@ class DictationController(private val context: Context, private val listener: Li
     fun pause() {
         isActive = false
         main.removeCallbacks(silenceTimeout)
-        runCatching { recognizer?.stopListening() }
         if (engine == Dictation.Engine.FREE && free != null) {
-            // PAUSED once the last words are typed (onResult), so they are not entered twice.
             pausing = true
             free?.stop()
+            return
+        }
+        runCatching { recognizer?.stopListening() }
+        if (listening) {
+            pausing = true
+            main.removeCallbacks(resultTimeout)
+            main.postDelayed(resultTimeout, RESULT_TIMEOUT_MS)
+            listener.onDictationState(State.PROCESSING)
             return
         }
         listener.onDictationState(State.PAUSED)
     }
 
-    /** Free model: [pause] waits for the result of the last utterance. */
-    private var pausing = false
+    /**
+     * Drops the utterance being spoken, because its text in the field was changed (⌫): its result would
+     * enter the words again. Listens for a new one unless paused.
+     */
+    fun discardUtterance() {
+        if (engine == Dictation.Engine.FREE) {
+            // A new recording; what is left of the old one no longer reaches the callbacks ([VoskEngine] numbers them).
+            if (isActive) freePack(locale)?.let { free?.start(it, freeCallbacks) } else discarding = pausing
+            return
+        }
+        if (!listening) return
+        cancelRound()
+        if (isActive) listen() else endPause()
+    }
+
+    private fun cancelRound() {
+        runCatching { recognizer?.cancel() }
+        listening = false
+        discarding = true
+    }
+
+    /** The round [pause] was waiting for is over. */
+    private fun endPause() {
+        main.removeCallbacks(resultTimeout)
+        if (!pausing) return
+        pausing = false
+        listener.onDictationState(State.PAUSED)
+    }
+
+    /** Dictation starts, or speech was heard: the time without speech begins again. */
+    private fun restartSilenceTimeout() {
+        main.removeCallbacks(silenceTimeout)
+        if (isActive) main.postDelayed(silenceTimeout, Dictation.SILENCE_TIMEOUT_MS)
+    }
 
     /** Stops and frees the recognizer (panel closed, field changed, keyboard hidden). */
     fun stop() {
         isActive = false
+        pausing = false
         main.removeCallbacks(silenceTimeout)
         release()
         free?.stop()
@@ -162,10 +236,9 @@ class DictationController(private val context: Context, private val listener: Li
         }
         isActive = true
         main.removeCallbacks(freeModel)
-        main.removeCallbacks(silenceTimeout)
-        main.postDelayed(silenceTimeout, Dictation.SILENCE_TIMEOUT_MS)
+        restartSilenceTimeout()
         listener.onDictationState(State.LOADING)
-        val engine = free ?: VoskEngine().also { free = it }
+        val engine = free ?: newFreeEngine().also { free = it }
         engine.start(pack, freeCallbacks)
     }
 
@@ -175,19 +248,15 @@ class DictationController(private val context: Context, private val listener: Li
         }
 
         override fun onPartial(text: String) {
-            if (text.isEmpty()) return
-            // Speech heard: the silence timeout starts again.
-            main.removeCallbacks(silenceTimeout)
-            if (isActive) main.postDelayed(silenceTimeout, Dictation.SILENCE_TIMEOUT_MS)
+            if (text.isEmpty() || discarding) return
+            restartSilenceTimeout()
             listener.onPartial(text)
         }
 
         override fun onResult(text: String) {
-            if (text.isNotBlank()) listener.onFinal(text)
-            if (pausing) {
-                pausing = false
-                listener.onDictationState(State.PAUSED)
-            }
+            if (text.isNotBlank() && !discarding) listener.onFinal(text)
+            discarding = false
+            endPause()
         }
 
         override fun onLevel(level: Float) {
@@ -202,6 +271,10 @@ class DictationController(private val context: Context, private val listener: Li
     }
 
     private fun release() {
+        listening = false
+        discarding = false
+        main.removeCallbacks(resultTimeout)
+        main.removeCallbacks(busyRetry)
         runCatching { recognizer?.cancel() }
         runCatching { recognizer?.destroy() }
         recognizer = null
@@ -217,8 +290,12 @@ class DictationController(private val context: Context, private val listener: Li
 
     private fun listen() {
         val intent = recognizeIntent()
+        main.removeCallbacks(busyRetry)
+        main.removeCallbacks(resultTimeout)
+        listening = true
         runCatching { recognizer?.startListening(intent) }.onFailure {
             Log.w(TAG, "startListening failed", it)
+            listening = false
             isActive = false
             listener.onDictationState(State.ERROR_UNAVAILABLE)
         }
@@ -235,32 +312,51 @@ class DictationController(private val context: Context, private val listener: Li
         }
 
     private val callbacks = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) = listener.onDictationState(State.LISTENING)
+        override fun onReadyForSpeech(params: Bundle?) {
+            if (listening) discarding = false
+            if (isActive) listener.onDictationState(State.LISTENING)
+        }
 
         override fun onBeginningOfSpeech() {
-            // Speech heard: the silence timeout starts again.
-            main.removeCallbacks(silenceTimeout)
-            main.postDelayed(silenceTimeout, Dictation.SILENCE_TIMEOUT_MS)
+            // For recognizers that leave out onReadyForSpeech.
+            if (listening) discarding = false
+            restartSilenceTimeout()
         }
 
         override fun onRmsChanged(rmsdB: Float) = listener.onLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
 
         override fun onBufferReceived(buffer: ByteArray?) = Unit
 
-        override fun onEndOfSpeech() = listener.onDictationState(State.PROCESSING)
+        override fun onEndOfSpeech() {
+            if (isActive && !discarding) listener.onDictationState(State.PROCESSING)
+        }
 
         override fun onPartialResults(partialResults: Bundle?) {
-            best(partialResults)?.let(listener::onPartial)
+            if (discarding) return
+            val text = best(partialResults) ?: return
+            restartSilenceTimeout()
+            listener.onPartial(text)
         }
 
         override fun onResults(results: Bundle?) {
+            if (discarding) return
+            listening = false
             best(results)?.let(listener::onFinal)
             // Continuous dictation: the next utterance while the panel stays open.
-            if (isActive) listen()
+            if (isActive) listen() else endPause()
         }
 
         override fun onError(error: Int) {
             Log.i(TAG, "Recognition error $error")
+            // The end of the cancelled round, not of the one that was started after it.
+            if (discarding && error in CANCELLED_ROUND_ERRORS) return
+            if (pausing) {
+                listening = false
+                endPause()
+                return
+            }
+            // Active dictation ignores this error (below), so the round may still be running.
+            if (!isActive || error != SpeechRecognizer.ERROR_CLIENT) listening = false
             if ((error == ERROR_LANGUAGE_UNAVAILABLE || error == ERROR_LANGUAGE_NOT_SUPPORTED) && engine == Dictation.Engine.ON_DEVICE) {
                 languagePackMissing()
                 return
@@ -271,7 +367,10 @@ class DictationController(private val context: Context, private val listener: Li
                     if (isActive) listen() else listener.onDictationState(State.PAUSED)
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> fail(State.ERROR_PERMISSION)
                 SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER -> fail(State.ERROR_NETWORK)
-                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> main.postDelayed({ if (isActive) listen() }, BUSY_RETRY_MS)
+                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> {
+                    main.removeCallbacks(busyRetry)
+                    main.postDelayed(busyRetry, BUSY_RETRY_MS)
+                }
                 SpeechRecognizer.ERROR_CLIENT -> if (!isActive) listener.onDictationState(State.PAUSED)
                 else -> fail(if (error == ERROR_LANGUAGE_UNAVAILABLE || error == ERROR_LANGUAGE_NOT_SUPPORTED) State.ERROR_UNAVAILABLE else State.ERROR_NO_MATCH)
             }
@@ -313,7 +412,9 @@ class DictationController(private val context: Context, private val listener: Li
 
     private fun fail(state: State) {
         isActive = false
+        listening = false
         main.removeCallbacks(silenceTimeout)
+        main.removeCallbacks(resultTimeout)
         listener.onDictationState(state)
     }
 
@@ -324,11 +425,17 @@ class DictationController(private val context: Context, private val listener: Li
         const val TAG = "Dictation"
         const val BUSY_RETRY_MS = 300L
 
+        /** How long [pause] waits for the last words of the recognizer. */
+        const val RESULT_TIMEOUT_MS = 2_000L
+
         /** How long the free model stays loaded after dictation ends. */
         const val MODEL_KEEP_MS = 60_000L
 
         // SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED / _UNAVAILABLE (API 31), as numbers for older SDK stubs.
         const val ERROR_LANGUAGE_NOT_SUPPORTED = 12
         const val ERROR_LANGUAGE_UNAVAILABLE = 13
+
+        /** What recognizers report at the end of a cancelled round. */
+        val CANCELLED_ROUND_ERRORS = setOf(SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT, SpeechRecognizer.ERROR_CLIENT)
     }
 }

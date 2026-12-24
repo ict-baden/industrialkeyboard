@@ -11,6 +11,7 @@ Alle wichtigen Änderungen an Industrial Keyboard. Format nach [Keep a Changelog
 - **Zwei Leerzeichen bleiben in Passwort- und Codefeldern zwei Leerzeichen.** Bisher wurde daraus auch in Passwörtern und in Feldern ohne Vorschläge ein Punkt mit Leerzeichen (`typing.doubleSpacePeriod`).
 - **Vorschlag im falschen Wort:** Nach ⌫ in einem leeren Feld blieben Vorschläge stehen, wenn der Cursor an eine andere Stelle sprang; ein Tipp darauf setzte das Wort mitten in ein anderes.
 - **Großbuchstaben folgen der Tastatursprache** statt der Gerätesprache: Auf einem türkisch eingestellten Gerät tippte die deutsche Tastatur „KİSTE“.
+- **Diktat mit der Spracherkennung des Geräts:** Pausieren mitten im Satz trug den Satz doppelt ein und ließ „Wird erkannt …“ stehen. ⌫ während des Sprechens verdoppelte den Text ebenfalls (auch mit dem freien Modell). Wer länger als 30 Sekunden ohne Pause sprach, wurde unterbrochen, und das Gesagte stand zweimal im Feld.
 
 ### Doku
 - Firmierung „ICT Baden“ bzw. „ICT Baden GmbH“ (`LICENSE`, README, Doku, Store-Texte, Info-Bereich der App); `SECURITY.md` nennt security@ict-baden.de und die Sicherheitsupdates für die vorherige Hauptversion, `SUPPORT.md` den Kontakt support@ict-baden.de; `CONTRIBUTING.md` nennt Google ML Kit als nicht quelloffene Ausnahme; Store-Texte: 33 statt 40 Tastatursprachen; englische Texte der App einheitlich britisch („colour“).
