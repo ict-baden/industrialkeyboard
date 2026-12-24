@@ -1151,7 +1151,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         val replacement = suggestions.autocorrection
             ?.takeIf { config.typing.autocorrect && suggestionsWanted() && FieldPolicy.autocorrectAllowed(info.inputType, info.imeOptions) } ?: return false
         val typed = word.toString()
-        if (ic.getTextBeforeCursor(typed.length, 0)?.toString() != typed) return false
+        val before = ic.getTextBeforeCursor(typed.length + BEFORE_CHARS, 0)?.toString() ?: return false
+        if (!before.endsWith(typed) || Suggester.partOfCode(before.dropLast(typed.length))) return false
         ic.beginBatchEdit()
         ic.deleteSurroundingText(typed.length, 0)
         ic.commitText("$replacement ", 1)
@@ -1867,7 +1868,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     private companion object {
         const val TAG = "KeyboardService"
 
-        /** Text before the cursor asked for when dictation starts an utterance. */
+        /** Text before the cursor asked for when dictation starts an utterance or a word may belong to a code. */
         const val BEFORE_CHARS = 64
         const val DOUBLE_SPACE_MS = 450L
         const val DOUBLE_TAP_MS = 350L

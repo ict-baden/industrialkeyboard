@@ -1,6 +1,7 @@
 package de.ictbaden.industrialkeyboard.suggest
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,6 +19,10 @@ class SuggesterTest {
         "Hallo" to 200, "Halle" to 150, "Halbleiterindustrie" to 120, "hallen" to 90, "Haus" to 210,
         "und" to 230, "Lager" to 180, "Palette" to 170, "Paletten" to 160,
     )
+
+    /** With the real word list of the app. */
+    private fun german() =
+        Suggester(File("src/main/assets/dict/de.dic").inputStream().use { WordList.read(it, Locale.GERMAN) }, Locale.GERMAN, qwertz)
 
     private fun texts(s: Suggestions) = s.words.map { it.text }
 
@@ -60,6 +65,34 @@ class SuggesterTest {
         assertTrue(s.typedIsWord)
         assertNull(s.autocorrection)
         assertEquals("Haus", s.words.first().text)
+    }
+
+    @Test
+    fun `abbreviations in capitals are offered words but not autocorrected`() {
+        val german = german()
+        listOf("EUR", "EAN", "KST", "GLT").forEach { assertNull(it, german.suggest(it).autocorrection) }
+        assertTrue(texts(german.suggest("LSGER")).toString(), "LAGER" in texts(german.suggest("LSGER")))
+        assertEquals("Palette", german.suggest("Palete").autocorrection)
+        // One capital is no abbreviation, just the start of a sentence.
+        assertEquals("Lager", german.suggest("Lsger").autocorrection)
+    }
+
+    @Test
+    fun `a corrected beginning is only a suggestion, never the autocorrection`() {
+        val german = german()
+        val fon = german.suggest("fon")
+        assertTrue(texts(fon).toString(), "Donnerstag" in texts(fon))
+        assertNull(fon.autocorrection)
+        // One typo: whatever three letters are typed, the correction is at most one letter longer.
+        val longer = ('a'..'z').flatMap { a -> ('a'..'z').flatMap { b -> ('a'..'z').map { c -> "$a$b$c" } } }
+            .mapNotNull { typed -> german.suggest(typed).autocorrection?.takeIf { it.length > typed.length + 1 }?.let { "$typed→$it" } }
+        assertEquals(emptyList<String>(), longer)
+    }
+
+    @Test
+    fun `a word stuck to a code is part of it`() {
+        listOf("4711", "4711-", "A1/B.", "x", "1.").forEach { assertTrue(it, Suggester.partOfCode(it)) }
+        listOf("", " ", "Preis 12 ", "und/", "(", "4711\n", "Lager 3: ").forEach { assertFalse(it, Suggester.partOfCode(it)) }
     }
 
     @Test

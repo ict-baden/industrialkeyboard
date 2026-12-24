@@ -3,8 +3,11 @@ package de.ictbaden.industrialkeyboard.suggest
 import java.util.Locale
 import kotlin.math.abs
 
-/** One suggestion; [correction]: the typed word is spelt differently (typo), not just completed. */
-data class Suggestion(val text: String, val correction: Boolean, val score: Int)
+/**
+ * One suggestion; [correction]: the typed word is spelt differently (typo), not just completed.
+ * [completed]: corrected and completed as well ("fon" → "Donnerstag") – a guess, not one typo.
+ */
+data class Suggestion(val text: String, val correction: Boolean, val score: Int, val completed: Boolean = false)
 
 /** What the strip shows for the word being typed, and the word space may replace it with. */
 data class Suggestions(val words: List<Suggestion>, val typedIsWord: Boolean, val autocorrection: String?) {
@@ -27,9 +30,9 @@ class Suggester(private val words: WordList, private val locale: Locale, letterR
         if (typed.isEmpty() || typed.length > MAX_WORD || typed.any { !it.isLetter() && it != '\'' && it != '-' }) return Suggestions.NONE
         val key = typed.lowercase(locale)
         val scores = HashMap<Int, Suggestion>()
-        fun offer(index: Int, score: Int, correction: Boolean) {
+        fun offer(index: Int, score: Int, correction: Boolean, completed: Boolean = false) {
             val existing = scores[index]
-            if (existing == null || existing.score < score) scores[index] = Suggestion(words.word(index), correction, score)
+            if (existing == null || existing.score < score) scores[index] = Suggestion(words.word(index), correction, score, completed)
         }
 
         val exact = words.indexOf(key)
@@ -42,7 +45,7 @@ class Suggester(private val words: WordList, private val locale: Locale, letterR
                 if (i >= 0 && i != exact) offer(i, words.frequency(i) - penalty, correction = true)
                 // A typo early in a long word: also complete the corrected prefix, a bit weaker.
                 if (key.length >= 3 && penalty == NEIGHBOUR_PENALTY) {
-                    words.completions(candidate, 3).forEach { c -> if (c != exact) offer(c, words.frequency(c) - penalty - CORRECTED_COMPLETION_PENALTY, correction = true) }
+                    words.completions(candidate, 3).forEach { c -> if (c != exact) offer(c, words.frequency(c) - penalty - CORRECTED_COMPLETION_PENALTY, correction = true, completed = true) }
                 }
             }
         }
@@ -55,7 +58,11 @@ class Suggester(private val words: WordList, private val locale: Locale, letterR
             .distinctBy { it.text }
             .take(limit)
         val best = ranked.firstOrNull()
-        val auto = best?.takeIf { it.correction && exact < 0 && key.length >= 3 && it.score >= AUTOCORRECT_MIN_SCORE && it.text.length >= key.length - 1 }?.text
+        // Never words in capitals: EUR, EAN and KST are one typo away from common words.
+        val auto = best?.takeIf {
+            it.correction && !it.completed && !allCapitals(typed) && exact < 0 && key.length >= 3 &&
+                it.score >= AUTOCORRECT_MIN_SCORE && it.text.length >= key.length - 1
+        }?.text
         return Suggestions(ranked, typedIsWord = exact >= 0, autocorrection = auto)
     }
 
@@ -75,12 +82,23 @@ class Suggester(private val words: WordList, private val locale: Locale, letterR
 
     /** "HAL" → "HALLO", "Hal" → "Hallo", "hal" → the dictionary spelling (German nouns stay capitalised). */
     private fun withCase(typed: String, word: String): String = when {
-        typed.length > 1 && typed.all { !it.isLetter() || it.isUpperCase() } -> word.uppercase(locale)
+        allCapitals(typed) -> word.uppercase(locale)
         typed.first().isUpperCase() -> word.replaceFirstChar { it.titlecase(locale) }
         else -> word
     }
 
+    private fun allCapitals(typed: String) = typed.length > 1 && typed.all { !it.isLetter() || it.isUpperCase() }
+
     companion object {
+        /**
+         * The word typed right after [before] (the text left of it) is no word of its own but the end
+         * of a code: "4711udn", "4711-udn", "A1/B.udn". Not after "und/" or a bracket.
+         */
+        fun partOfCode(before: String): Boolean {
+            val attached = before.takeLastWhile { !it.isWhitespace() }
+            return attached.lastOrNull()?.isLetterOrDigit() == true || attached.any { it.isDigit() }
+        }
+
         private const val MAX_WORD = 40
         private const val COMPLETIONS = 8
         private const val TYPED_BONUS = 60
