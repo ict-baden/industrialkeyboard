@@ -861,7 +861,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         }
         val held = modifiers.isNotEmpty()
         when (val output = key.output) {
-            is KeyOutput.Text -> if (held) typeWithModifiers(key, output.text) else commit(if (key.letter && shift != ShiftState.OFF) output.text.uppercase(Locale.getDefault()) else output.text)
+            is KeyOutput.Text -> if (held) typeWithModifiers(key, output.text) else commit(if (key.letter && shift != ShiftState.OFF) output.text.uppercase(Alphabet.keyboardLocale()) else output.text)
             is KeyOutput.Macro -> runMacro(output.steps)
             is KeyOutput.ShowTab -> if (showTab(output.tab)) announcePage()
             is KeyOutput.Modifier -> tapModifier(output.modifier)

@@ -183,4 +183,25 @@ class KeyboardServiceTypingTest {
     }
 
     // endregion
+
+    // region capitals
+
+    private fun capitals(language: String): String {
+        keyboard.start(text or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+        keyboard.language(language)
+        keyboard.service.onKeyLongPress(Key(output = KeyOutput.Shift))
+        keyboard.type("kiste")
+        return keyboard.text
+    }
+
+    @Test
+    fun `capitals follow the keyboard language, not the device`() {
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+        assertEquals("KISTE", capitals("de"))
+        keyboard.close()
+        Locale.setDefault(Locale.GERMANY)
+        assertEquals("KİSTE", capitals("tr"))
+    }
+
+    // endregion
 }

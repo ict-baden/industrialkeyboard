@@ -6,6 +6,7 @@ import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
 import de.ictbaden.industrialkeyboard.AppLanguage
 import de.ictbaden.industrialkeyboard.R
+import de.ictbaden.industrialkeyboard.config.Alphabet
 import de.ictbaden.industrialkeyboard.config.QuickToggle
 import de.ictbaden.industrialkeyboard.config.Tabs
 import de.ictbaden.industrialkeyboard.layout.EditAction
@@ -257,7 +258,7 @@ class KeyDescriber(private val context: Context) {
     }
 
     /** The same capitals as the keys show and type. */
-    private fun locale(): Locale = Locale.getDefault()
+    private fun locale(): Locale = Alphabet.keyboardLocale()
 
     companion object {
         /** Custom actions per key (`R.id.a11y_alt_0` … `a11y_alt_9`). */

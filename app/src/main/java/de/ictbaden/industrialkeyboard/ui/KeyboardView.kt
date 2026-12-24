@@ -22,6 +22,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.withSave
 import androidx.core.view.ViewCompat
 import de.ictbaden.industrialkeyboard.R
+import de.ictbaden.industrialkeyboard.config.Alphabet
 import de.ictbaden.industrialkeyboard.config.KeyStyle
 import de.ictbaden.industrialkeyboard.layout.EditAction
 import de.ictbaden.industrialkeyboard.layout.Key
@@ -30,7 +31,6 @@ import de.ictbaden.industrialkeyboard.layout.KeyOutput
 import de.ictbaden.industrialkeyboard.layout.KeyboardLayout
 import de.ictbaden.industrialkeyboard.layout.ModifierKey
 import de.ictbaden.industrialkeyboard.layout.TextEditState
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -462,11 +462,11 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     /** Letters are measured in capitals, so the size also fits while Shift is on. */
-    private fun measureLabel(key: Key): String = if (key.letter) key.label!!.uppercase(Locale.getDefault()) else key.label!!
+    private fun measureLabel(key: Key): String = if (key.letter) key.label!!.uppercase(Alphabet.keyboardLocale()) else key.label!!
 
     private fun displayLabel(key: Key): String {
         val label = key.label.orEmpty()
-        return if (key.letter && shift != ShiftState.OFF) label.uppercase(Locale.getDefault()) else label
+        return if (key.letter && shift != ShiftState.OFF) label.uppercase(Alphabet.keyboardLocale()) else label
     }
 
     private fun icon(@DrawableRes res: Int): Drawable =
@@ -591,7 +591,7 @@ class KeyboardView(context: Context) : View(context) {
             popupHost?.hidePreview()
             return
         }
-        val options = box.key.popup.map { if (box.key.letter && shift != ShiftState.OFF) it.uppercase(Locale.getDefault()) else it }
+        val options = box.key.popup.map { if (box.key.letter && shift != ShiftState.OFF) it.uppercase(Alphabet.keyboardLocale()) else it }
         if (options.isEmpty()) return
         pointer.mode = Mode.ALTERNATIVES
         popupHost?.hidePreview()

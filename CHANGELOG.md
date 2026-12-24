@@ -10,6 +10,7 @@ Alle wichtigen Änderungen an Industrial Keyboard. Format nach [Keep a Changelog
 - **Dezimalkomma ging lautlos verloren:** In Zahlenfeldern, die kein Komma annehmen (die üblichen von Android), wurde aus `1,5` ein `15`. Die Komma-Taste gibt dort jetzt einen Punkt ein; Felder, die das Komma annehmen, bekommen es unverändert. Gescannter oder diktierter Text wird nicht umgesetzt.
 - **Zwei Leerzeichen bleiben in Passwort- und Codefeldern zwei Leerzeichen.** Bisher wurde daraus auch in Passwörtern und in Feldern ohne Vorschläge ein Punkt mit Leerzeichen (`typing.doubleSpacePeriod`).
 - **Vorschlag im falschen Wort:** Nach ⌫ in einem leeren Feld blieben Vorschläge stehen, wenn der Cursor an eine andere Stelle sprang; ein Tipp darauf setzte das Wort mitten in ein anderes.
+- **Großbuchstaben folgen der Tastatursprache** statt der Gerätesprache: Auf einem türkisch eingestellten Gerät tippte die deutsche Tastatur „KİSTE“.
 
 ### Doku
 - Firmierung „ICT Baden“ bzw. „ICT Baden GmbH“ (`LICENSE`, README, Doku, Store-Texte, Info-Bereich der App); `SECURITY.md` nennt security@ict-baden.de und die Sicherheitsupdates für die vorherige Hauptversion, `SUPPORT.md` den Kontakt support@ict-baden.de; `CONTRIBUTING.md` nennt Google ML Kit als nicht quelloffene Ausnahme; Store-Texte: 33 statt 40 Tastatursprachen; englische Texte der App einheitlich britisch („colour“).
