@@ -207,7 +207,8 @@ The APK lands in `app/build/outputs/apk/debug/`. Debug builds have the package
 `de.ictbaden.industrialkeyboard.debug`, so they install next to the release build. Releases are
 built and signed by the [CI](.github/workflows/build.yml): the nightly build of `main` (only when
 `main` changed) updates the release [`latest`](https://github.com/ict-baden/industrialkeyboard/releases/tag/latest), a tag
-`vX.Y.Z` creates a versioned release with `SHA256SUMS.txt`. The images in `docs/images` are rendered from
+`vX.Y.Z` creates a versioned release with `SHA256SUMS.txt`, a software bill of materials (CycloneDX) and a
+[proof of origin](docs/deployment.md#updates-and-signing). The images in `docs/images` are rendered from
 the real keyboard code – see [tools/screenshots](tools/screenshots/README.md).
 
 ## 📚 Documentation

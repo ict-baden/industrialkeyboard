@@ -7,7 +7,8 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ['v*'] # Pfadfilter gelten für Tags nicht, ein Tag baut immer
+    # Pfadfilter gelten für Tags nicht, ein Tag baut immer. Nur Versionen: voice-models-N trägt Sprachpakete, keine App.
+    tags: ['v[0-9]*']
     paths-ignore: ['**.md', 'docs/**', 'LICENSE', '.github/ISSUE_TEMPLATE/**']
   pull_request:
     types: [opened, synchronize, reopened, labeled]
@@ -16,8 +17,10 @@ on:
     - cron: '3 3 * * *' # Minute je Repo anders, damit nicht alle gleichzeitig starten
   workflow_dispatch:
 
+# Nur lesen. Schreibrechte bekommen allein die Jobs „release“ und „abhaengigkeiten-melden“ weiter unten; Bauen und Testen
+# (auch in Pull Requests) laufen mit einem Token, das nichts verändern kann.
 permissions:
-  contents: write # für die Releases
+  contents: read
 
 # Läufe auf demselben Branch nacheinander, damit sich die 'latest'-Releases nicht überholen.
 # In PRs bricht ein neuer Push den alten Lauf ab.
@@ -36,7 +39,7 @@ env:
 
 jobs:
   # Entscheidet, wie viel dieser Lauf baut. run=false: nichts zu tun (Nachtlauf ohne neue Commits).
-  # full=true: signierter Release-Build, Releases (bei Android das Einzige, was der volle Build zusätzlich macht).
+  # full=true: signierter Release-Build, Releases, Abhängigkeitsliste für GitHub.
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -85,11 +88,35 @@ jobs:
           echo "Ereignis: $EVENT  run=$run  full=$full"
           { echo "run=$run"; echo "full=$full"; } >> "$GITHUB_OUTPUT"
 
-  # Läuft bei jedem Push und PR. Signieren und Releases nur im vollen Build (SIGN unten).
+  # Skripte und Workflows prüfen, auch die Schritte, die nur bei Tags oder auf main laufen. Eigener Job ohne Secrets: Er
+  # installiert ein Paket von PyPI, das nicht neben dem Signierschlüssel laufen soll.
+  skripte:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Actions sind überall auf Commits festgelegt, nicht auf Tags: Ein Tag lässt sich umhängen, ein Commit nicht.
+      # Dependabot hebt Commit und Versionskommentar gemeinsam an.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: PowerShell-Syntax (alle Workflow-Schritte und Skripte)
+        run: |
+          python3 -m pip install --quiet --only-binary=:all: --require-hashes --target "$RUNNER_TEMP/py" -r .github/scripts/requirements.txt
+          PYTHONPATH="$RUNNER_TEMP/py" python3 .github/scripts/ps-syntax.py > "$RUNNER_TEMP/ps-blocks.json"
+          pwsh -NoProfile -File .github/scripts/ps-syntax.ps1 -Blocks "$RUNNER_TEMP/ps-blocks.json"
+
+      - name: Skripte ausprobieren (Version, Lizenzliste, SBOM, Auto-Release)
+        run: ./.github/scripts/test-scripts.sh
+
+  # Läuft bei jedem Push und PR. Signieren nur im vollen Build (SIGN unten), veröffentlicht wird im Job „release“.
   build:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ env.SIGN }}
+      version: ${{ steps.version.outputs.version }}
     env:
       FULL: ${{ needs.gate.outputs.full }}
       # Signieren nur im vollen Build, mit dem Keystore aus den Secrets und nicht bei
@@ -97,49 +124,33 @@ jobs:
       # nicht installieren, und eine mit einem anderen Schlüssel signierte ließe sich später nicht mehr aktualisieren.
       SIGN: ${{ secrets.ANDROID_KEYSTORE != '' && github.event_name != 'pull_request' && needs.gate.outputs.full == 'true' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Schritte, die nur bei Tags oder auf main laufen, sonst erst beim Release prüfen: alle PowerShell-Blöcke parsen
-      - name: PowerShell-Syntax (alle Workflow-Schritte und Skripte)
-        run: |
-          python3 -m pip install --quiet pyyaml
-          python3 .github/scripts/ps-syntax.py > "$RUNNER_TEMP/ps-blocks.json"
-          pwsh -NoProfile -File .github/scripts/ps-syntax.ps1 -Blocks "$RUNNER_TEMP/ps-blocks.json"
-
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Version bestimmen
         id: version
-        shell: bash
-        run: |
-          # Tag v1.2.3 -> 1.2.3, sonst Basisversion aus app/build.gradle.kts mit Laufnummer.
-          # Die Laufnummer hat in diesem Repository einmal neu bei 1 begonnen. Der Aufschlag hält sie über allen
-          # früheren Builds (zuletzt 70, bei Google Play 68). Nie verkleinern.
-          n=$((GITHUB_RUN_NUMBER + 100))
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            v="${GITHUB_REF_NAME#v}"; suffix="-$v"
-          else
-            base=$(grep -oP 'versionName = .*?"\K[0-9.]+' app/build.gradle.kts)
-            v="$base-ci.$n"; suffix=""
-          fi
-          # versionCode muss bei jedem Build steigen, sonst verweigern Android und das MDM das Update
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          echo "code=$n" >> "$GITHUB_OUTPUT"
-          echo "suffix=$suffix" >> "$GITHUB_OUTPUT"
-          echo "Version: $v (Code $n), Signieren: $SIGN"
+        run: ./.github/scripts/version.sh
 
       - name: Tests, Lint und Debug-APK
         # Debug-APK nur als Probe, dass sich die App bauen lässt (Release-Build gibt es nur im vollen Build)
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug --console=plain
 
+      - name: Lizenzliste und SBOM (THIRD-PARTY-NOTICES.txt gegen die Bibliotheken der APK)
+        # Die SBOM entsteht bei jedem Lauf, damit eine fehlende Lizenz schon im Pull Request auffällt
+        run: |
+          ./.github/scripts/check-notices.sh
+          mkdir -p dist
+          python3 .github/scripts/sbom.py "${{ steps.version.outputs.version }}" build/release-dependencies.txt "dist/$APP${{ steps.version.outputs.suffix }}.cdx.json"
+
       - name: Testergebnisse
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Testergebnisse
           path: |
@@ -163,7 +174,6 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           ./gradlew assembleRelease bundleRelease --console=plain -PversionName=${{ steps.version.outputs.version }} -PversionCode=${{ steps.version.outputs.code }}
-          mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/$APP${{ steps.version.outputs.suffix }}.apk"
           # Das App Bundle ist für Google Play (mit unserem Schlüssel als Upload-Schlüssel, siehe docs/play-store.md)
           cp app/build/outputs/bundle/release/app-release.aab "dist/$APP${{ steps.version.outputs.suffix }}.aab"
@@ -186,50 +196,86 @@ jobs:
       - name: Prüfsummen
         if: env.SIGN == 'true'
         working-directory: dist
-        run: sha256sum *.apk *.aab *-mapping.txt | tee SHA256SUMS.txt
+        run: sha256sum *.apk *.aab *-mapping.txt *.cdx.json | tee SHA256SUMS.txt
 
-      - uses: actions/upload-artifact@v7
+      - name: Dateien an den Job „release“ übergeben
         if: env.SIGN == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.APP }}-${{ steps.version.outputs.version }}
           path: dist/*
           if-no-files-found: error
 
+  # Alles, was Schreibrechte braucht: Herkunftsnachweis, Google Play und die Releases. Nur im vollen, signierten Build von
+  # main und Versions-Tags, nie bei Pull Requests. Der Job baut nichts selbst, er nimmt die Dateien aus „build“.
+  release:
+    needs: [skripte, build]
+    if: needs.build.outputs.signed == 'true' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # für die Releases
+      id-token: write # Herkunftsnachweis (attest-build-provenance)
+      attestations: write
+    steps:
+      # Für play/whatsnew und .github/scripts
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # das Token kann schreiben, die Schritte unten bekommen es ausdrücklich
+
+      - name: Dateien aus „build“ holen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.APP }}-${{ needs.build.outputs.version }}
+          path: dist
+
+      - name: Herkunftsnachweis
+        # Prüfen: gh attestation verify <Datei> -R ict-baden/industrialkeyboard
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.apk
+            dist/*.aab
+            dist/*.cdx.json
+            dist/SHA256SUMS.txt
+
       - name: Play-Versionshinweise prüfen
-        if: env.SIGN == 'true' && env.PLAY == 'true' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
+        if: env.PLAY == 'true'
         run: |
-          # Kurztexte für Play in play/whatsnew/whatsnew-<Sprache>, höchstens 500 Zeichen; vor jedem Release pflegen
+          # Kurztexte für Play in play/whatsnew/whatsnew-<Sprache>, höchstens 500 Zeichen; vor jedem Release pflegen.
+          # Auto-Release ersetzt Texte, die seit dem letzten Release niemand angefasst hat (whatsnew.sh).
           for f in play/whatsnew/whatsnew-*; do
             n=$(wc -m < "$f"); [ "$n" -le 500 ] || { echo "::error::$f hat $n Zeichen, Play erlaubt 500"; exit 1; }
           done
 
       - name: Google Play (main → interner Test, Tag → Produktion)
-        if: env.SIGN == 'true' && env.PLAY == 'true' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
+        if: env.PLAY == 'true'
         # Fester Commit statt Tag: die Action bekommt den Play-Schlüssel
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: de.ictbaden.industrialkeyboard
           releaseFiles: dist/*.aab
-          releaseName: ${{ steps.version.outputs.version }}
-          track: ${{ (github.ref_type == 'tag' && !contains(github.ref_name, '-')) && 'production' || 'internal' }}
+          releaseName: ${{ needs.build.outputs.version }}
+          tracks: ${{ (github.ref_type == 'tag' && !contains(github.ref_name, '-')) && 'production' || 'internal' }}
           status: completed
           whatsNewDirectory: play/whatsnew
 
       - name: Ohne Play-Schlüssel nichts zu Google Play
-        if: env.SIGN == 'true' && env.PLAY != 'true' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
+        if: env.PLAY != 'true'
         run: echo "::notice::Kein PLAY_SERVICE_ACCOUNT_JSON in den Secrets – nichts zu Google Play hochgeladen."
 
-      - name: Release erstellen (nur bei Tag v*)
-        if: env.SIGN == 'true' && github.ref_type == 'tag'
+      - name: Release erstellen (nur bei einem Versions-Tag)
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # v1.0.0-rc1 und ähnliche: Vorabversion, nicht „Latest“
           pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
           v="${GITHUB_REF_NAME#v}"
-          # Release-Text englisch, ohne --generate-notes (deutsche PR-Titel): oben die Nachricht des annotierten Tags
-          # (der CHANGELOG-Abschnitt auf Englisch, git tag -a vX.Y.Z -F notes.md --cleanup=verbatim), darunter die Dateien.
+          # Release-Text ohne --generate-notes (deutsche PR-Titel): oben die Nachricht des annotierten Tags, darunter die
+          # Dateien. Von Hand gesetzte Tags tragen den CHANGELOG-Abschnitt auf Englisch (git tag -a vX.Y.Z -F notes.md
+          # --cleanup=verbatim), die von auto-release.yml den deutschen unter „Changes (German):“.
           ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME")
           if [ "$(jq -r .object.type <<<"$ref")" = tag ]; then
             gh api "repos/$GITHUB_REPOSITORY/git/tags/$(jq -r .object.sha <<<"$ref")" -q .message > "$RUNNER_TEMP/tag.md"
@@ -244,13 +290,16 @@ jobs:
             echo "- **$APP-$v.apk**: to distribute with your MDM (SOTI, Intune, Workspace ONE, StageNow) or to install with adb"
             echo "- **$APP-$v.aab**: App Bundle for Google Play"
             echo "- **$APP-$v-mapping.txt**: R8 mapping to translate obfuscated stack traces back to source names"
+            echo "- **$APP-$v.cdx.json**: software bill of materials (SBOM, CycloneDX) of the libraries in the app"
             echo "- **SHA256SUMS.txt**: checksums, check with \`sha256sum -c --ignore-missing SHA256SUMS.txt\`"
+            echo
+            echo "Built by GitHub Actions from this tag, check with \`gh attestation verify $APP-$v.apk -R $GITHUB_REPOSITORY\`."
           } > "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" dist/* --title "$APP $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" $pre
 
       - name: "Release 'latest' aktualisieren (main)"
-        # Auch nachts und bei [voll]-Pushs; SIGN gibt es nur im vollen Build
-        if: env.SIGN == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        # Auch nachts und bei [voll]-Pushs
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
@@ -258,8 +307,44 @@ jobs:
           # Rollierendes Release: immer der neueste main-Stand, unter festen Links (Einzelheiten im Skript)
           $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/latest"
           $built = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')
-          $notes = "Automatic build of main ($($env:GITHUB_SHA.Substring(0,7))), version ${{ steps.version.outputs.version }}, built $built UTC, signed. For testing – for production use the newest tagged release.`n`n" +
+          $notes = "Automatic build of main ($($env:GITHUB_SHA.Substring(0,7))), version ${{ needs.build.outputs.version }}, built $built UTC, signed. For testing – for production use the newest tagged release.`n`n" +
                    "The links stay the same and always point to the newest build:`n`n" +
                    "- **[$env:APP.apk]($base/$env:APP.apk)**: to distribute with your MDM (SOTI, Intune, Workspace ONE, StageNow) or to install with adb`n" +
+                   "- [$env:APP.cdx.json]($base/$env:APP.cdx.json): software bill of materials (SBOM, CycloneDX)`n" +
                    "- [SHA256SUMS.txt]($base/SHA256SUMS.txt): checksums"
-          ./.github/scripts/release-latest.ps1 -Notes $notes -Title "Latest Build (main) – ${{ steps.version.outputs.version }}"
+          ./.github/scripts/release-latest.ps1 -Notes $notes -Title "Latest Build (main) – ${{ needs.build.outputs.version }}"
+
+  # Meldet GitHub die Bibliotheken der APK samt den indirekten, die in keiner Build-Datei stehen. Erst damit kann Dependabot
+  # auch vor deren Schwachstellen warnen. Zwei Jobs, weil das Melden contents: write verlangt: „abhaengigkeiten“ führt den
+  # Build aus und darf nur lesen, „abhaengigkeiten-melden“ schickt das Ergebnis ab und führt nichts aus dem Repo aus.
+  abhaengigkeiten:
+    needs: gate
+    if: needs.gate.outputs.full == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          dependency-graph: generate-and-upload
+          # Nur was ausgeliefert wird, nicht die Werkzeuge des Builds
+          dependency-graph-include-configurations: releaseRuntimeClasspath
+          artifact-retention-days: 7
+
+  abhaengigkeiten-melden:
+    needs: abhaengigkeiten
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          dependency-graph: download-and-submit
+          cache-disabled: true

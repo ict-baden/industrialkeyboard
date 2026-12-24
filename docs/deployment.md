@@ -297,3 +297,14 @@ one. Releases from 2.0.0 on are signed with ICT Baden's release key, so they upd
 place, keeping the configuration. The App Bundle for Google Play is signed with the same key
 ([details](play-store.md#app-signing)). Check a downloaded APK with `SHA256SUMS.txt` from the
 same release (`sha256sum -c --ignore-missing SHA256SUMS.txt`).
+
+From version 2.4 on every release also contains
+
+- a software bill of materials, `IndustrialKeyboard-<version>.cdx.json` (CycloneDX): every library in the app with
+  version and licence, for your vulnerability scanner,
+- a proof of origin: GitHub certifies that its CI built the files from this repository. Check it with the
+  [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify IndustrialKeyboard-<version>.apk -R ict-baden/industrialkeyboard
+```
