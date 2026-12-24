@@ -36,6 +36,7 @@ import de.ictbaden.industrialkeyboard.AppLanguage
 import de.ictbaden.industrialkeyboard.R
 import de.ictbaden.industrialkeyboard.api.KeyboardApi
 import de.ictbaden.industrialkeyboard.api.KeyboardBus
+import de.ictbaden.industrialkeyboard.api.safeString
 import de.ictbaden.industrialkeyboard.app.CameraPermissionActivity
 import de.ictbaden.industrialkeyboard.app.ErrorCodes
 import de.ictbaden.industrialkeyboard.app.MicrophonePermissionActivity
@@ -250,7 +251,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 // Through the bus: while the keyboard is hidden the request waits for the next field.
-                KeyboardApi.ACTION_SHOW_TAB -> intent.getStringExtra(KeyboardApi.EXTRA_TAB)?.trim()?.takeIf { it.isNotEmpty() }?.let(KeyboardBus::requestTab)
+                KeyboardApi.ACTION_SHOW_TAB -> intent.safeString(KeyboardApi.EXTRA_TAB)?.trim()?.takeIf { it.isNotEmpty() }?.let(KeyboardBus::requestTab)
                 Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED -> Provisioning.applyAllAsync(context)
             }
         }
@@ -1746,15 +1747,15 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, ScanPadView
     /** A barcode broadcast (scanner app or DataWedge intent output): type it into the field. */
     private fun onScanInput(intent: Intent, sender: String?) {
         val settings = config.scanner.input
-        val data = (listOf(settings.extra) + SCAN_EXTRAS).firstNotNullOfOrNull { intent.getStringExtra(it) }
+        val data = (listOf(settings.extra) + SCAN_EXTRAS).firstNotNullOfOrNull(intent::safeString)
         val inputType = currentInputEditorInfo?.inputType ?: InputType.TYPE_NULL
         val refusal = ScanInputPolicy.refusal(settings, sender, isInputViewShown, inputType, data)
         if (refusal != null) {
             Log.w(TAG, "Scan broadcast ignored: $refusal")
             return
         }
-        val symbology = Symbologies.fromDataWedge(intent.getStringExtra(EXTRA_DATAWEDGE_LABEL_TYPE))
-            ?: Symbologies.fromAim(intent.getStringExtra(EXTRA_AIM_ID))
+        val symbology = Symbologies.fromDataWedge(intent.safeString(EXTRA_DATAWEDGE_LABEL_TYPE))
+            ?: Symbologies.fromAim(intent.safeString(EXTRA_AIM_ID))
         val output = ScanFormatter.format(data ?: return, symbology, config.scanner.data)
         if (output == null) {
             Log.i(TAG, "Scan broadcast dropped by scanner.data (${symbology?.key ?: "unknown type"}, ${data.length} characters)")

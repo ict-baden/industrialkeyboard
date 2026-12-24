@@ -52,6 +52,13 @@ Please report results on other devices in the
   ([details](integration.md#option-b--the-keyboard-types-it)). Barcodes are never typed into
   password fields, visible ones (`textVisiblePassword`) included – use keystroke output for barcode
   fields of that type.
+- **NFC tags (`scanner.nfc`):** Android hands tags to an open screen of the keyboard app, and the
+  keyboard cannot check who started it. It ignores calls without a tag and text longer than 8,192
+  characters, but an app that rebuilds the message of the system, tag included, can still have text
+  typed into the open field – password fields too, since logging on with a badge is a wanted use. Up
+  to Android 9 apps in the background can do that as well; from Android 10 on Android lets, with few
+  exceptions, only the app in front start a screen.
+  `scanner.nfc.enabled: false` (MDM key `nfc_enabled`) closes it where no tags are used.
 - **`INSTALL_CONFIG` on a managed device without admin password:** every app on the device can
   reconfigure the keyboard – before Android 11 also with a file in the app folder. Set an admin
   password ([Deployment](deployment.md#broadcast-intent-stagenow-adb)).

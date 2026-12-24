@@ -15,7 +15,9 @@ import android.widget.Toast
 import de.ictbaden.industrialkeyboard.AppLanguage
 import de.ictbaden.industrialkeyboard.R
 import de.ictbaden.industrialkeyboard.api.KeyboardBus
+import de.ictbaden.industrialkeyboard.api.safely
 import de.ictbaden.industrialkeyboard.config.ConfigStore
+import de.ictbaden.industrialkeyboard.ime.ScanInputPolicy
 import de.ictbaden.industrialkeyboard.scanner.NfcFormat
 
 /**
@@ -38,13 +40,20 @@ class NfcTagActivity : Activity() {
     private fun handle(intent: Intent?) {
         val settings = ConfigStore.get(this).config.scanner.nfc
         if (!settings.enabled) return
-        val tag = intent?.parcelable<Tag>(NfcAdapter.EXTRA_TAG)
-        val messages = intent?.parcelableArray(NfcAdapter.EXTRA_NDEF_MESSAGES)?.filterIsInstance<NdefMessage>()
-            ?: tag?.let { readNdef(it) }.orEmpty()
+        // Android always sends the tag itself; without it another app wants to have text typed.
+        val tag = intent?.safely { parcelable<Tag>(NfcAdapter.EXTRA_TAG) } ?: run {
+            Log.w(TAG, "Ignored: no NFC tag in the intent")
+            return
+        }
+        val messages = intent.safely { parcelableArray(NfcAdapter.EXTRA_NDEF_MESSAGES)?.filterIsInstance<NdefMessage>() } ?: readNdef(tag)
         val records = messages.flatMap { it.records.toList() }.map { NfcFormat.Record(it.tnf, it.type, it.payload) }
-        val text = NfcFormat.text(tag?.id, records, settings)
+        val text = NfcFormat.text(tag.id, records, settings)
         if (text.isNullOrEmpty()) {
             Log.i(TAG, "NFC tag without ${settings.read.key} data")
+            return
+        }
+        if (text.length > ScanInputPolicy.MAX_LENGTH) {
+            Log.w(TAG, "Ignored: NFC text longer than ${ScanInputPolicy.MAX_LENGTH} characters")
             return
         }
         val now = SystemClock.elapsedRealtime()

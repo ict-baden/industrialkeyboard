@@ -4,6 +4,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.BadParcelableException
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.ictbaden.industrialkeyboard.config.ConfigStore
@@ -12,6 +13,7 @@ import de.ictbaden.industrialkeyboard.config.PasswordGuard
 import de.ictbaden.industrialkeyboard.config.PasswordHasher
 import de.ictbaden.industrialkeyboard.config.Provisioning
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -80,6 +82,21 @@ class ApiReceiverTest {
         ApiReceiver().onReceive(context, intent)
         val error = Provisioning.lastError(context).orEmpty()
         assertTrue(error, error.contains("Invalid JSON") && !error.contains("new-secret-42"))
+    }
+
+    @Test
+    @Config(sdk = [31])
+    fun `an extra of an unknown class does not end the keyboard`() {
+        val tab = Intent(KeyboardApi.ACTION_SHOW_TAB).putExtra(KeyboardApi.EXTRA_TAB, "numeric").withUnknownExtra()
+        assertThrows("the intent is as bad as it should be", BadParcelableException::class.java) { Intent(tab).getStringExtra(KeyboardApi.EXTRA_TAB) }
+        ApiReceiver().onReceive(context, tab)
+
+        store.import(KeyboardConfig(adminPasswordHash = PasswordHasher.hash("secret")))
+        ApiReceiver().onReceive(
+            context,
+            Intent(KeyboardApi.ACTION_INSTALL_CONFIG).putExtra(KeyboardApi.EXTRA_CONFIG, """{"language":"fr"}""").withUnknownExtra(),
+        )
+        assertEquals("auto", store.config.language)
     }
 
     private fun send(password: String? = null) {

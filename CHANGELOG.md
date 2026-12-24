@@ -17,6 +17,10 @@ Alle wichtigen Änderungen an Industrial Keyboard. Format nach [Keep a Changelog
 - **Falsche Ersetzung in `scanner.data` beendete die Tastatur:** Ein `$` ohne Gruppe im Ersatztext eines regulären Ausdrucks (`" $"` statt `" \\$"`) wurde angenommen und führte bei jedem passenden Scan zum Absturz. Der Import lehnt das jetzt mit Angabe der Stelle ab. Schon gespeicherte Konfigurationen bleiben, wie sie sind; dort lässt die Tastatur den Text unverändert, statt abzustürzen.
 - **Fehlermeldungen wiederholen keine Makrotexte mehr:** Eine Konfiguration mit einem falschen Tastenmakro, zum Beispiel einem fehlenden `}`, schrieb den Rest des Makros in logcat und unter „Letzter Fehler bei der Verteilung“ – auch ein Passwort, das die Taste tippt. Dort steht jetzt nur die Stelle (`missing } at character 14`) oder der Name des unbekannten Tokens (`{TABB}`).
 
+### Sicherheit
+- **Kein Text mehr über nachgebaute NFC-Meldungen:** Jede App konnte die NFC-Verarbeitung der Tastatur ohne Tag starten und so beliebig viel Text in das offene Feld tippen. Ohne Tag nimmt die Tastatur jetzt nichts mehr an, mit Tag höchstens 8192 Zeichen wie beim Scan. Was offen bleibt, steht unter [Grenzen](docs/limitations.md#security-limits).
+- **Ein defekter Intent einer anderen App beendet die Tastatur nicht mehr** (Android 8 bis 12). Unlesbare Angaben gelten als nicht vorhanden.
+
 ### Doku
 - Firmierung „ICT Baden“ bzw. „ICT Baden GmbH“ (`LICENSE`, README, Doku, Store-Texte, Info-Bereich der App); `SECURITY.md` nennt security@ict-baden.de und die Sicherheitsupdates für die vorherige Hauptversion, `SUPPORT.md` den Kontakt support@ict-baden.de; `CONTRIBUTING.md` nennt Google ML Kit als nicht quelloffene Ausnahme; Store-Texte: 33 statt 40 Tastatursprachen; englische Texte der App einheitlich britisch („colour“).
 

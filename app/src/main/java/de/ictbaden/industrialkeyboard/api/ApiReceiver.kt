@@ -18,7 +18,7 @@ class ApiReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            KeyboardApi.ACTION_SHOW_TAB -> intent.getStringExtra(KeyboardApi.EXTRA_TAB)?.trim()?.takeIf { it.isNotEmpty() }?.let(KeyboardBus::requestTab)
+            KeyboardApi.ACTION_SHOW_TAB -> intent.safeString(KeyboardApi.EXTRA_TAB)?.trim()?.takeIf { it.isNotEmpty() }?.let(KeyboardBus::requestTab)
             KeyboardApi.ACTION_INSTALL_CONFIG -> installConfig(context, intent)
         }
     }
@@ -28,7 +28,7 @@ class ApiReceiver : BroadcastReceiver() {
         val hash = store.config.adminPasswordHash
         if (hash != null) {
             // Wrong passwords lock this channel for a while, so an app cannot try them all.
-            when (PasswordGuard.remote(context).check(intent.getStringExtra(KeyboardApi.EXTRA_PASSWORD).orEmpty(), hash)) {
+            when (PasswordGuard.remote(context).check(intent.safeString(KeyboardApi.EXTRA_PASSWORD).orEmpty(), hash)) {
                 PasswordGuard.Result.OK -> Unit
                 PasswordGuard.Result.WRONG -> return finish(context, KeyboardApi.RESULT_PASSWORD, "Admin password missing or wrong")
                 PasswordGuard.Result.LOCKED -> return finish(context, KeyboardApi.RESULT_PASSWORD, "Locked after too many wrong passwords, try again in a few minutes")
@@ -42,7 +42,7 @@ class ApiReceiver : BroadcastReceiver() {
             finish(context, KeyboardApi.RESULT_PASSWORD, "Refused: no admin password set and the device is not managed by an EMM. Set an admin password or use a configuration file or managed configuration.")
             return
         }
-        val json = intent.getStringExtra(KeyboardApi.EXTRA_CONFIG)
+        val json = intent.safeString(KeyboardApi.EXTRA_CONFIG)
         if (json.isNullOrBlank()) {
             finish(context, KeyboardApi.RESULT_INVALID, "Extra \"config\" is missing")
             return

@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
+import de.ictbaden.industrialkeyboard.api.safely
 
 /**
  * Whether the device has a scan engine (imager, laser, Bluetooth scanner). Zebra devices are asked
@@ -75,13 +76,15 @@ object HardwareScanner {
         }
         receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
-                @Suppress("DEPRECATION")
-                val list = intent.extras?.get(RESULT_ENUMERATE) as? ArrayList<*> ?: return
+                // Any app can send this action.
+                val scanners = intent.safely {
+                    @Suppress("DEPRECATION")
+                    (extras?.get(RESULT_ENUMERATE) as? ArrayList<*>)?.filterIsInstance<Bundle>()?.map {
+                        Listed(it.getString("SCANNER_IDENTIFIER"), it.getString("SCANNER_NAME"), it.getBoolean("SCANNER_CONNECTION_STATE"))
+                    }
+                } ?: return
                 handler.removeCallbacks(timeout)
                 runCatching { context.unregisterReceiver(this) }
-                val scanners = list.filterIsInstance<Bundle>().map {
-                    Listed(it.getString("SCANNER_IDENTIFIER"), it.getString("SCANNER_NAME"), it.getBoolean("SCANNER_CONNECTION_STATE"))
-                }
                 publish(if (hasScanEngine(scanners)) State.PRESENT else State.ABSENT, "DataWedge: $scanners")
             }
         }
