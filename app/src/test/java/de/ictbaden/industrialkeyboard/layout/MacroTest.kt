@@ -81,6 +81,24 @@ class MacroTest {
     }
 
     @Test
+    fun `the brief message for logs quotes a token name but nothing that may be typed text`() {
+        assertEquals("missing } at character 14", Macro.problem("lager1{TAB}Pw{2026!x"))
+        assertEquals("unknown token {TAP}", Macro.problem("a{TAP}"))
+        assertEquals("unknown token at character 2", Macro.problem("a{Secret}"))
+        assertEquals("unknown token at character 1", Macro.problem("{2026}"))
+        assertEquals("unknown token at character 1", Macro.problem("{ABCDEFGHIJKLMNOPQRSTUVWXYZ}"))
+        assertEquals("unknown modifier in {CRTL+ALT+DEL}", Macro.problem("{CRTL+ALT+DEL}"))
+        assertEquals("unknown key in {CTRL+ENTR}", Macro.problem("{CTRL+ENTR}"))
+        assertEquals("invalid key combination {CTRL+}", Macro.problem("{CTRL+}"))
+        assertEquals("invalid code point {U+D800}", Macro.problem("{U+D800}"))
+        assertEquals("unknown quick toggle {TOGGLE:GLOVES} (glove, contrast, scanner, sound)", Macro.problem("{TOGGLE:GLOVES}"))
+        assertNull(Macro.problem("lager1{TAB}{CTRL+C}"))
+        // The editor shows the whole text, it is on the screen anyway.
+        assertEquals("missing } after \"{2026!x\"", assertThrows(MacroException::class.java) { Macro.parse("Pw{2026!x") }.message)
+        assertEquals("unknown modifier CRTL in {CRTL+ALT+DEL}", assertThrows(MacroException::class.java) { Macro.parse("{CRTL+ALT+DEL}") }.message)
+    }
+
+    @Test
     fun `labels and icons`() {
         assertEquals("OK", Macro.label(Macro.parse("OK{ENTER}")))
         assertEquals("Esc", Macro.label(Macro.parse("{ESC}")))

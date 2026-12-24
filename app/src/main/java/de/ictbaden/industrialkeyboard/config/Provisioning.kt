@@ -245,11 +245,7 @@ object Provisioning {
     }.toSet()
 
     private fun checkMacro(macro: String, key: String) {
-        try {
-            Macro.parse(macro)
-        } catch (e: IllegalArgumentException) {
-            throw ConfigException("$key: ${e.message}")
-        }
+        Macro.problem(macro)?.let { throw ConfigException("$key: $it") }
     }
 
     private fun applyConfigFile(context: Context, file: File) {

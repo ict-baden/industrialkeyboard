@@ -14,6 +14,13 @@ sealed interface MacroStep {
     data class Toggle(val toggle: QuickToggle) : MacroStep
 }
 
+/**
+ * An invalid key macro. [message] quotes the macro, for the editor it is typed in. [brief] does not:
+ * a macro may type a password, so logs and stored errors get only the kind and the position, or the
+ * name of the token if it looks like one.
+ */
+class MacroException(message: String, val brief: String) : IllegalArgumentException(message)
+
 enum class KeyCommand { SCAN, HIDE, SETTINGS, NEXT_KEYBOARD, TEXT_EDIT }
 
 /**
@@ -113,7 +120,29 @@ object Macro {
         ('A'..'Z').associate { (KeyEvent.KEYCODE_A + (it - 'A')) to it.toString() } +
         ('0'..'9').associate { (KeyEvent.KEYCODE_0 + (it - '0')) to it.toString() }
 
-    /** Parses [macro]; throws [IllegalArgumentException] naming the first invalid token. */
+    /** A `{…}` token as it is written, and where it starts. */
+    private class Token(val original: String, val start: Int) {
+        val name = original.substring(1, original.length - 1).trim().uppercase()
+
+        /** [detail] and the token itself only for the editor, see [MacroException]. */
+        fun error(problem: String, detail: String = problem, hint: String = "") = MacroException(
+            "$detail $original$hint",
+            (if (TOKEN_NAME.matches(original)) "$problem $original" else "$problem at character ${start + 1}") + hint,
+        )
+    }
+
+    /** What may be quoted in logs: `{TABB}`, `{CTRL+ALT+X}`, `{TOGGLE:torch}` – not `{Secret 1}`. */
+    private val TOKEN_NAME = Regex("\\{([A-Z][A-Z0-9+:-]{0,23}|TOGGLE:[a-z]{1,16})\\}")
+
+    /** What is wrong with [macro] in words that may be logged and stored ([MacroException.brief]); `null` = valid. */
+    fun problem(macro: String): String? = try {
+        parse(macro)
+        null
+    } catch (e: MacroException) {
+        e.brief
+    }
+
+    /** Parses [macro]; throws [MacroException] for the first invalid token. */
     fun parse(macro: String): List<MacroStep> {
         val steps = mutableListOf<MacroStep>()
         val text = StringBuilder()
@@ -132,26 +161,26 @@ object Macro {
                 continue
             }
             val end = macro.indexOf('}', i + 1)
-            require(end > i) { "missing } after \"${macro.substring(i)}\"" }
-            val token = macro.substring(i + 1, end).trim().uppercase()
-            val original = macro.substring(i, end + 1)
+            if (end < 0) throw MacroException("missing } after \"${macro.substring(i)}\"", "missing } at character ${i + 1}")
+            val written = Token(macro.substring(i, end + 1), i)
+            val token = written.name
             when {
                 token in TEXT -> text.append(TEXT.getValue(token))
-                token.startsWith("U+") || token.startsWith("HEX:") -> text.appendCodePoint(codePoint(token, original))
+                token.startsWith("U+") || token.startsWith("HEX:") -> text.appendCodePoint(codePoint(written))
                 else -> {
                     flush()
                     steps += when {
                         token in KEYS -> MacroStep.Key(KEYS.getValue(token))
                         token in SHIFTED_F_KEYS -> MacroStep.Key(SHIFTED_F_KEYS.getValue(token), KeyEvent.META_SHIFT_ON)
                         token in COMMANDS -> MacroStep.Command(COMMANDS.getValue(token))
-                        '+' in token -> combo(token, original)
+                        '+' in token -> combo(written)
                         token.startsWith("SHOW:") && token.length > 5 ->
                             MacroStep.ShowTab(macro.substring(i + 1, end).trim().substringAfter(':').trim())
                         token.startsWith("TOGGLE:") -> MacroStep.Toggle(
                             QuickToggle.byKey(token.substringAfter(':'))
-                                ?: throw IllegalArgumentException("unknown quick toggle $original (${QuickToggle.entries.joinToString { it.key }})"),
+                                ?: throw written.error("unknown quick toggle", hint = " (${QuickToggle.entries.joinToString { it.key }})"),
                         )
-                        else -> throw IllegalArgumentException("unknown token $original")
+                        else -> throw written.error("unknown token")
                     }
                 }
             }
@@ -229,12 +258,12 @@ object Macro {
     }
 
     /** `CTRL+ALT+DEL`: modifiers, then one key (a name such as `F4`, or a letter, digit or `SPACE`). */
-    private fun combo(token: String, original: String): MacroStep.Key {
-        val parts = token.split('+').map { it.trim() }
-        require(parts.size >= 2 && parts.none { it.isEmpty() }) { "invalid key combination $original" }
+    private fun combo(token: Token): MacroStep.Key {
+        val parts = token.name.split('+').map { it.trim() }
+        if (parts.any { it.isEmpty() }) throw token.error("invalid key combination")
         var meta = 0
         for (part in parts.dropLast(1)) {
-            meta = meta or (COMBO_MODIFIERS[part] ?: throw IllegalArgumentException("unknown modifier $part in $original"))
+            meta = meta or (COMBO_MODIFIERS[part] ?: throw token.error("unknown modifier in", "unknown modifier $part in"))
         }
         val last = parts.last()
         val key = when {
@@ -242,7 +271,7 @@ object Macro {
             last in SHIFTED_F_KEYS -> MacroStep.Key(SHIFTED_F_KEYS.getValue(last), KeyEvent.META_SHIFT_ON)
             last == "SPACE" -> MacroStep.Key(KeyEvent.KEYCODE_SPACE)
             last.length == 1 && (last[0] in 'A'..'Z' || last[0] in '0'..'9') -> KeyChords.keyFor(last[0].lowercaseChar())!!
-            else -> throw IllegalArgumentException("unknown key $last in $original")
+            else -> throw token.error("unknown key in", "unknown key $last in")
         }
         return MacroStep.Key(key.keyCode, key.meta or meta)
     }
@@ -254,10 +283,10 @@ object Macro {
         return if (step.meta and KeyEvent.META_SHIFT_ON != 0) "F${n + 12}" else "F$n"
     }
 
-    private fun codePoint(token: String, original: String): Int {
-        val hex = token.substringAfter(if (token.startsWith("U+")) "U+" else "HEX:")
+    private fun codePoint(token: Token): Int {
+        val hex = token.name.substringAfter(if (token.name.startsWith("U+")) "U+" else "HEX:")
         val value = hex.toIntOrNull(16)
-        require(value != null && value in 1..0x10FFFF && value !in 0xD800..0xDFFF) { "invalid code point $original" }
+        if (value == null || value !in 1..0x10FFFF || value in 0xD800..0xDFFF) throw token.error("invalid code point")
         return value
     }
 }

@@ -137,6 +137,13 @@ class ProvisioningTest {
     }
 
     @Test
+    fun `an invalid managed macro is not repeated in the error`() {
+        restrict("scan_prefix" to "Pw{2026!x")
+        Provisioning.applyAll(context)
+        assertEquals("Managed configuration: scan_prefix: missing } at character 3", Provisioning.lastError(context))
+    }
+
+    @Test
     fun `managed ocr and nfc options`() {
         restrict("ocr_mode" to "pattern", "ocr_pattern" to "[A-Z]{2}\\d{6}", "nfc_read" to "uid")
         Provisioning.applyAll(context)

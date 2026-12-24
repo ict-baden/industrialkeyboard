@@ -2,6 +2,7 @@ package de.ictbaden.industrialkeyboard.config
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assert.assertFalse
@@ -202,6 +203,12 @@ class ConfigJsonTest {
         assertTrue(ConfigJson.parse(ConfigJson.write(KeyboardConfig())).typing.textEditing)
         // Lenient like the other typing switches: anything else keeps the default.
         assertTrue(ConfigJson.parse("""{"typing":{"textEditing":"maybe"}}""").typing.textEditing)
+    }
+
+    @Test
+    fun `an invalid macro is not repeated in the error, it may type a password`() {
+        val error = assertThrows(ConfigException::class.java) { ConfigJson.parse("""{"keys":{"alpha.p1":"lager1{TAB}Pw{2026!x"}}""") }
+        assertEquals("keys.alpha.p1: missing } at character 14", error.message)
     }
 
     @Test

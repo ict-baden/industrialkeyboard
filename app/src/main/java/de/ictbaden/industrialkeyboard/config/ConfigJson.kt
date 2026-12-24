@@ -881,11 +881,7 @@ object ConfigJson {
     }
 
     private fun checkMacro(macro: String, where: String) {
-        try {
-            Macro.parse(macro)
-        } catch (e: IllegalArgumentException) {
-            throw ConfigException("$where: ${e.message}")
-        }
+        Macro.problem(macro)?.let { throw ConfigException("$where: $it") }
     }
 
     private fun passwordHash(root: JSONObject): String? {
